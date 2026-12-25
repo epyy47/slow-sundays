@@ -58,16 +58,25 @@ describe('loadGame', () => {
 	it('copies an unreadable save to the backup and returns a new game', async () => {
 		const broken = { version: 1, savedAt: 9000, state: { coins: 'many' } };
 		const { store, data } = memoryStore({ main: broken });
-		const game = await loadGame(store, plots, 7000);
-		expect(game.status).toBe('unreadable');
-		expect(game.state).toEqual({
-			clock: { gameTime: 0, lastSeen: 7000 },
-			coins: 0,
-			plots: { a: null, b: null },
-			inventory: {}
+		expect(await loadGame(store, plots, 7000)).toEqual({
+			status: 'unreadable',
+			state: {
+				clock: { gameTime: 0, lastSeen: 7000 },
+				coins: 0,
+				plots: { a: null, b: null },
+				inventory: {}
+			}
 		});
 		expect(data.get('backup')).toEqual(broken);
 		expect(data.get('main')).toEqual(broken);
+	});
+
+	it('returns no state for a newer save and leaves the store as it is', async () => {
+		const newer = { version: 2, savedAt: 9000, state: { future: true } };
+		const { store, data } = memoryStore({ main: newer });
+		expect(await loadGame(store, plots, 7000)).toEqual({ status: 'newer' });
+		expect(data.get('main')).toEqual(newer);
+		expect(data.has('backup')).toBe(false);
 	});
 
 	it('writes no backup for an empty store', async () => {

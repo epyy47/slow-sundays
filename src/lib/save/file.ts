@@ -14,7 +14,10 @@ export function toSaveFile(state: GameState, now: number): SaveFile {
 }
 
 export type ReadResult =
-	{ status: 'empty' } | { status: 'loaded'; file: SaveFile } | { status: 'unreadable' };
+	| { status: 'empty' }
+	| { status: 'loaded'; file: SaveFile }
+	| { status: 'unreadable' }
+	| { status: 'newer' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -66,7 +69,7 @@ export function readSaveFile(
 ): ReadResult {
 	if (raw === undefined || raw === null) return { status: 'empty' };
 	if (!isRecord(raw) || !isVersion(raw.version)) return { status: 'unreadable' };
-	if (raw.version > migrations.length + 1) return { status: 'unreadable' };
+	if (raw.version > migrations.length + 1) return { status: 'newer' };
 	try {
 		const migrated = migrate(raw, migrations);
 		if (!isSaveFile(migrated)) return { status: 'unreadable' };

@@ -44,8 +44,12 @@ describe('readSaveFile', () => {
 		expect(readSaveFile(raw)).toEqual({ status: 'unreadable' });
 	});
 
-	it('reports an unreadable save for a newer version', () => {
-		expect(readSaveFile({ version: 2, savedAt: 1, state })).toEqual({ status: 'unreadable' });
+	it('reports a newer save for a version above the current one', () => {
+		expect(readSaveFile({ version: 2, savedAt: 1, state })).toEqual({ status: 'newer' });
+	});
+
+	it('reports a newer save without a check of its shape', () => {
+		expect(readSaveFile({ version: 2, future: true })).toEqual({ status: 'newer' });
 	});
 });
 

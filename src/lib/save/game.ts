@@ -4,10 +4,8 @@ import { createInitialState, reconcileState, type GameState } from '#lib/core/st
 import { readSaveFile, toSaveFile } from './file.ts';
 import type { SaveStore } from './store.ts';
 
-export interface LoadedGame {
-	status: 'empty' | 'loaded' | 'unreadable';
-	state: GameState;
-}
+export type LoadedGame =
+	{ status: 'empty' | 'loaded' | 'unreadable'; state: GameState } | { status: 'newer' };
 
 export async function loadGame(
 	store: SaveStore,
@@ -20,6 +18,7 @@ export async function loadGame(
 		const state = advanceClock(reconcileState(result.file.state, plots), now);
 		return { status: 'loaded', state };
 	}
+	if (result.status === 'newer') return { status: 'newer' };
 	if (result.status === 'unreadable') await store.write('backup', raw);
 	return { status: result.status, state: createInitialState(plots, now) };
 }
