@@ -2,7 +2,7 @@
 
 Slow Sundays is a cozy 3D farm game for the browser. The player grows crops, sells the crops for coins, and uses the coins to buy food, treats and toys for pets. The bond with each pet unlocks the rest of the world.
 
-Status: plan approved on 2026-12-20. Implementation has not started.
+Status: plan approved on 2026-12-20. Stage 0 is complete.
 
 ## 1. Decisions
 
@@ -28,7 +28,7 @@ Status: plan approved on 2026-12-20. Implementation has not started.
 | 18 | HUD | A Svelte DOM overlay above the canvas. Only small markers live in the 3D scene. |
 | 19 | Audio | The audio manager and a small sound set come with Stage 1. Music and ambience come in Stage 3. |
 | 20 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a manual phone check. |
-| 21 | Deployment | Vercel, with a preview link for each push. PWA comes in Stage 6. |
+| 21 | Deployment | Vercel, with a preview link for each push. Home screen installation comes in Stage 1, because Safari can delete site data after 7 days of Safari use without a visit to the game. The offline cache comes in Stage 6. |
 | 22 | Story | A quiet farm that takes in stray pets. Short moments with little text mark each bond level. |
 | 23 | Orientation | Portrait first. The layout adapts to landscape and desktop. |
 | 24 | Language | English only, with all strings in message files. |
@@ -110,9 +110,9 @@ Each stage ends with a build on the Vercel preview link and a check on a real ph
 
 ### Stage 1: Farm loop
 
-- Scope: the simulation core with TDD, 3 crops, plant and harvest, timers, offline progress, the sell stall, coins, the IndexedDB save, the audio manager, and the first sounds.
+- Scope: the simulation core with TDD, 3 crops, plant and harvest, timers, offline progress, the sell stall, coins, the IndexedDB save, home screen installation, the audio manager, and the first sounds.
 - Art: placeholder models.
-- Exit condition: a player can plant, close the game, return, harvest and sell.
+- Exit condition: a player can install the game on the home screen, plant, close the game, return, harvest and sell.
 
 ### Stage 2: Pet loop
 
@@ -135,9 +135,9 @@ Each stage ends with a build on the Vercel preview link and a check on a real ph
 - Scope: the order board, more crops and items, and save export and import.
 - Exit condition: the order board gives a reason for each session.
 
-### Stage 6: PWA
+### Stage 6: Offline play
 
-- Scope: installation and the offline cache.
+- Scope: the offline cache.
 - Exit condition: the installed game starts with no network.
 
 ### Stage 7: Cloud
