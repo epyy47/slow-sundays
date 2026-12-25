@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a new feature or a change to an existing one
+labels: [enhancement]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What you want, in 1 to 3 sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The gap or pain today. Who has it and when?
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed outcome
+      description: What a user can do after the change.
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: The part of the game, such as farm, pets, audio, or save data.
