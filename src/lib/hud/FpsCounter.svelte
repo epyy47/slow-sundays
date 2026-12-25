@@ -28,7 +28,7 @@
 <style>
 	output {
 		position: fixed;
-		top: calc(env(safe-area-inset-top) + 0.5rem);
+		top: calc(env(safe-area-inset-top) + 3.75rem);
 		left: calc(env(safe-area-inset-left) + 0.5rem);
 		padding: 0.25rem 0.6rem;
 		border-radius: 999px;

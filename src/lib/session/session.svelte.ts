@@ -1,10 +1,15 @@
+import { createAudioManager } from '#lib/audio/manager.ts';
+import { readMuted, writeMuted } from '#lib/audio/mute.ts';
+import { soundFor } from '#lib/audio/sounds.ts';
 import { crops } from '#lib/content/crops.ts';
 import { plots } from '#lib/content/plots.ts';
+import { sounds } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
 import { applyCommand, type Command, type CommandResult } from '#lib/core/commands.ts';
 import { createInitialState, type GameState } from '#lib/core/state.ts';
 import { loadGame, saveGame } from '#lib/save/game.ts';
 import { createIndexedDbStore } from '#lib/save/indexeddb.ts';
+import { requestPersistence } from '#lib/save/persist.ts';
 import type { SaveStore } from '#lib/save/store.ts';
 
 const TICK_MS = 250;
@@ -17,9 +22,12 @@ class Session {
 	gameTime = $state(0);
 	selectedCropId = $state(crops[0].id);
 	saveFailed = $state(false);
+	muted = $state(false);
 
 	#store: SaveStore | null = null;
 	#saves: Promise<void> = Promise.resolve();
+	#audio = createAudioManager(sounds);
+	#persistenceRequested = false;
 
 	// --- Lifecycle ---
 
@@ -54,6 +62,16 @@ class Session {
 
 		void load().catch(beginInMemory);
 
+		const storage = this.#settings();
+		if (storage !== null) {
+			this.muted = readMuted(storage);
+			this.#audio.setMuted(this.muted);
+		}
+
+		const onGesture = () => {
+			this.#audio.unlock();
+		};
+
 		const tick = () => {
 			if (this.state === null) return;
 			this.gameTime = gameTimeAt(this.state.clock, Date.now());
@@ -72,12 +90,16 @@ class Session {
 		const interval = setInterval(tick, TICK_MS);
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		window.addEventListener('pagehide', onPageHide);
+		window.addEventListener('pointerup', onGesture);
+		window.addEventListener('keydown', onGesture);
 
 		return () => {
 			stopped = true;
 			clearInterval(interval);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			window.removeEventListener('pagehide', onPageHide);
+			window.removeEventListener('pointerup', onGesture);
+			window.removeEventListener('keydown', onGesture);
 		};
 	};
 
@@ -89,12 +111,39 @@ class Session {
 		this.state = result.state;
 		this.gameTime = result.state.clock.gameTime;
 		if (result.ok) this.#queueSave();
+		const sound = soundFor(command.type, result.ok);
+		if (sound !== null) this.#audio.play(sound);
+		if (result.ok && !this.#persistenceRequested) {
+			this.#persistenceRequested = true;
+			const storage: StorageManager | undefined = navigator.storage;
+			void requestPersistence(storage);
+		}
 		return result;
 	};
 
 	selectCrop = (cropId: string): void => {
+		if (cropId === this.selectedCropId) return;
 		this.selectedCropId = cropId;
+		this.#audio.play('select');
 	};
+
+	// --- Audio ---
+
+	toggleMute = (): void => {
+		this.muted = !this.muted;
+		this.#audio.setMuted(this.muted);
+		const storage = this.#settings();
+		if (storage !== null) writeMuted(storage, this.muted);
+		if (!this.muted) this.#audio.play('select');
+	};
+
+	#settings(): Storage | null {
+		try {
+			return window.localStorage;
+		} catch {
+			return null;
+		}
+	}
 
 	// --- Clock ---
 

@@ -34,5 +34,8 @@ export const messages = {
 		body: 'This farm was saved by a newer version of the game. Reload to get the update.',
 		reload: 'Reload'
 	},
-	saveWarning: 'Progress cannot be saved in this browser window.'
+	saveWarning: 'Progress cannot be saved in this browser window.',
+	sound: {
+		label: 'Sound'
+	}
 };
