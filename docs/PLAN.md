@@ -2,7 +2,7 @@
 
 Slow Sundays is a cozy 3D farm game for the browser. The player grows crops, sells the crops for coins, and uses the coins to buy food, treats and toys for pets. The bond with each pet unlocks the rest of the world.
 
-Status: plan approved on 2026-12-20. Stage 0 is complete.
+Status: plan approved on 2026-12-20. Stage 0 and Stage 1 are complete. The next stage is Stage 2: Pet loop.
 
 ## 1. Decisions
 
@@ -104,18 +104,27 @@ The quality tiers adjust the pixel ratio, the shadows and the effects automatica
 
 Each stage ends with a build on the Vercel preview link and a check on a real phone.
 
-### Stage 0: Foundation
+### Stage 0: Foundation (complete)
 
 - Scope: project setup, folder structure, lint, Vitest, Vercel preview deployment, an empty island, and the camera controls.
 - Exit condition: the island shows on a phone, and drag and pinch work at 60 fps.
 
-### Stage 1: Farm loop
+### Stage 1: Farm loop (complete)
 
 - Scope: the simulation core with TDD, 3 crops, plant and harvest, timers, offline progress, the sell stall, coins, the IndexedDB save, home screen installation, the audio manager, and the first sounds.
 - Art: placeholder models.
 - Exit condition: a player can install the game on the home screen, plant, close the game, return, harvest and sell.
+- Result: the exit condition passed on a real phone on 2026-12-25.
 
-### Stage 2: Pet loop
+Limits that later stages take over:
+
+- Seeds are free, a harvest gives one crop, and a new game starts with 0 coins. Stage 2 sets the economy when the shop arrives.
+- The models are placeholders, and the sounds are synthesised tones defined in `src/lib/content/sounds.ts`. Stage 3 replaces both.
+- The sound setting is in `localStorage`, not in the save. No settings screen exists.
+- A device clock set forward 24 hours and then back gives free progress. Stage 7 solves this with server time.
+- The installed game needs a network. Stage 6 adds the offline cache.
+
+### Stage 2: Pet loop (next)
 
 - Scope: the starter cat, the feed, toy and stroke interactions, the shop, soft decay, and bond levels.
 - Art: placeholder models.
