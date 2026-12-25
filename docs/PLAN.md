@@ -71,8 +71,9 @@ The look uses round chunky shapes, bright colours and soft light. All characters
 | `src/lib/core/` | The simulation: state, commands, timers, economy, bonds | `content` |
 | `src/lib/content/` | Definitions for crops, items, pets, zones and bond levels as data | Nothing |
 | `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | `core` |
-| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content` |
-| `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages` |
+| `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves | `core`, `content`, `save` |
+| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session` |
+| `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session` |
 | `src/lib/audio/` | The audio manager | `content` |
 | `src/lib/messages/` | The English strings | Nothing |
 | `tools/assets/` | The asset pipeline scripts | Not applicable |
@@ -81,7 +82,7 @@ The look uses round chunky shapes, bright colours and soft light. All characters
 ### Rules
 
 - `core` has no Svelte import and no Three.js import.
-- The view never changes state directly. The view sends a command to `core` and reads the new state.
+- The view never changes state directly. The view sends a command through `session` to `core` and reads the new state.
 - `core` gets the current time as an input. It does not read the device clock itself.
 - New content is a new definition in `content`. A new crop or item needs no change to `core`.
 - The save data has a version number. Each change to the save format adds a migration.
