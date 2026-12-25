@@ -3,10 +3,14 @@
 	import { NoToneMapping, PCFShadowMap } from 'three';
 	import { island } from '#lib/content/island.ts';
 	import { gridBounds } from '#lib/core/grid.ts';
+	import { session } from '#lib/session/session.svelte.ts';
 	import CameraRig from './CameraRig.svelte';
+	import Farm from './Farm.svelte';
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
+
+	let { onstall }: { onstall: () => void } = $props();
 
 	const bounds = gridBounds(island);
 </script>
@@ -16,4 +20,7 @@
 	<CameraRig {bounds} />
 	<Lights />
 	<Island grid={island} />
+	{#if session.status === 'playing' && session.state !== null}
+		<Farm {onstall} />
+	{/if}
 </Canvas>
