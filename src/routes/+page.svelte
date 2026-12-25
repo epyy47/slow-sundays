@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import CoinCounter from '#lib/hud/CoinCounter.svelte';
 	import FpsCounter from '#lib/hud/FpsCounter.svelte';
+	import MuteButton from '#lib/hud/MuteButton.svelte';
 	import SaveWarning from '#lib/hud/SaveWarning.svelte';
 	import SeedBar from '#lib/hud/SeedBar.svelte';
 	import SellSheet from '#lib/hud/SellSheet.svelte';
@@ -34,6 +35,7 @@
 {/if}
 
 <CoinCounter />
+<MuteButton />
 <SaveWarning />
 <SeedBar />
 <SellSheet open={sellOpen} onclose={() => (sellOpen = false)} />

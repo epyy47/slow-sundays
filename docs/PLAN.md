@@ -71,7 +71,7 @@ The look uses round chunky shapes, bright colours and soft light. All characters
 | `src/lib/core/` | The simulation: state, commands, timers, economy, bonds | `content` |
 | `src/lib/content/` | Definitions for crops, items, pets, zones and bond levels as data | Nothing |
 | `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | `core` |
-| `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves | `core`, `content`, `save` |
+| `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves, plays sounds | `core`, `content`, `save`, `audio` |
 | `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session` |
 | `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session` |
 | `src/lib/audio/` | The audio manager | `content` |
