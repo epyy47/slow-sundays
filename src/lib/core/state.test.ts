@@ -8,10 +8,14 @@ const plots = [
 
 describe('createInitialState', () => {
 	it('starts with no coins, an empty inventory and every plot empty', () => {
-		expect(createInitialState(plots)).toEqual({
+		expect(createInitialState(plots, 7000)).toMatchObject({
 			coins: 0,
 			plots: { a: null, b: null },
 			inventory: {}
 		});
+	});
+
+	it('starts the game clock at zero and records the device time', () => {
+		expect(createInitialState(plots, 7000).clock).toEqual({ gameTime: 0, lastSeen: 7000 });
 	});
 });

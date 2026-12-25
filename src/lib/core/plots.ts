@@ -6,8 +6,8 @@ export interface PlotStatus {
 	remainingMs: number;
 }
 
-export function plotStatus(plot: PlotState, crop: CropDefinition, now: number): PlotStatus {
+export function plotStatus(plot: PlotState, crop: CropDefinition, gameTime: number): PlotStatus {
 	if (plot === null) return { status: 'empty', remainingMs: 0 };
-	const remainingMs = Math.max(0, plot.plantedAt + crop.growMs - now);
+	const remainingMs = Math.max(0, plot.plantedAt + crop.growMs - gameTime);
 	return { status: remainingMs > 0 ? 'growing' : 'ready', remainingMs };
 }
