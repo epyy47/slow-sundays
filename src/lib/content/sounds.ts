@@ -1,4 +1,4 @@
-export type SoundId = 'plant' | 'harvest' | 'sell' | 'select';
+export type SoundId = 'plant' | 'harvest' | 'sell' | 'select' | 'buy' | 'give' | 'stroke';
 
 export interface SoundNote {
 	frequency: number;
@@ -42,11 +42,40 @@ export const sounds: Record<SoundId, SoundDefinition> = {
 		wave: 'sine',
 		volume: 0.3,
 		notes: [{ frequency: 660, startMs: 0, durationMs: 70 }]
+	},
+	buy: {
+		wave: 'triangle',
+		volume: 0.4,
+		notes: [
+			{ frequency: 784, startMs: 0, durationMs: 80 },
+			{ frequency: 1047, startMs: 70, durationMs: 160 }
+		]
+	},
+	give: {
+		wave: 'sine',
+		volume: 0.45,
+		notes: [
+			{ frequency: 440, startMs: 0, durationMs: 100 },
+			{ frequency: 554, startMs: 90, durationMs: 100 },
+			{ frequency: 659, startMs: 180, durationMs: 220 }
+		]
+	},
+	stroke: {
+		wave: 'sine',
+		volume: 0.35,
+		notes: [
+			{ frequency: 110, startMs: 0, durationMs: 180 },
+			{ frequency: 123, startMs: 160, durationMs: 180 },
+			{ frequency: 110, startMs: 320, durationMs: 240 }
+		]
 	}
 };
 
 export const commandSounds: Record<string, SoundId> = {
 	plant: 'plant',
 	harvest: 'harvest',
-	sell: 'sell'
+	sell: 'sell',
+	buy: 'buy',
+	give: 'give',
+	stroke: 'stroke'
 };

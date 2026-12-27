@@ -10,7 +10,7 @@
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
 
-	let { onstall }: { onstall: () => void } = $props();
+	let { onstall, onshop }: { onstall: () => void; onshop: () => void } = $props();
 
 	const bounds = gridBounds(island);
 </script>
@@ -21,6 +21,6 @@
 	<Lights />
 	<Island grid={island} />
 	{#if session.status === 'playing' && session.state !== null}
-		<Farm {onstall} />
+		<Farm {onstall} {onshop} />
 	{/if}
 </Canvas>

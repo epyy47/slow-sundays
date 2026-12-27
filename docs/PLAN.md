@@ -2,7 +2,7 @@
 
 Slow Sundays is a cozy 3D farm game for the browser. The player grows crops, sells the crops for coins, and uses the coins to buy food, treats and toys for pets. The bond with each pet unlocks the rest of the world.
 
-Status: plan approved on 2026-12-20. Stage 0 and Stage 1 are complete. The next stage is Stage 2: Pet loop.
+Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. The next stage is Stage 3: Look and feel.
 
 ## 1. Decisions
 
@@ -124,13 +124,22 @@ Limits that later stages take over:
 - A device clock set forward 24 hours and then back gives free progress. Stage 7 solves this with server time.
 - The installed game needs a network. Stage 6 adds the offline cache.
 
-### Stage 2: Pet loop (next)
+### Stage 2: Pet loop (complete)
 
 - Scope: the starter cat, the feed, toy and stroke interactions, the shop, soft decay, and bond levels.
 - Art: placeholder models.
 - Exit condition: coins from the farm buy items that increase the bond.
+- Result: the exit condition passed on a real phone on 2026-12-27.
 
-### Stage 3: Look and feel
+Limits that later stages take over:
+
+- Seeds stay free, a harvest gives one crop, and a new game starts with 0 coins. The shop prices set the pace. The prices, bond values and cooldowns in `src/lib/content/items.ts` and `src/lib/content/pets.ts` are first values for tuning.
+- The stroke is a tap on the cat, not a rub gesture. Stage 3 reviews the gesture with the final model.
+- The cat and the shop are placeholder models, and the new sounds are synthesised tones. Stage 3 replaces both.
+- The walk, sit and sleep behaviour of the cat is in the view only and is not saved. The cat starts at its home tile on each load.
+- The bond level is display only. Stage 4 adds the unlocks.
+
+### Stage 3: Look and feel (next)
 
 - Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, music, ambience, and quality tiers.
 - Exit condition: the game holds the performance budgets with final art on a mid-range phone.
