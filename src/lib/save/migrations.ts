@@ -1,3 +1,8 @@
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
-export const migrations: Migration[] = [];
+const addPets: Migration = (data) => ({
+	...data,
+	state: { ...(data.state as object), pets: {} }
+});
+
+export const migrations: Migration[] = [addPets];
