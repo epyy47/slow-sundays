@@ -36,9 +36,20 @@ function isPlotState(value: unknown): boolean {
 	return isRecord(value) && typeof value.cropId === 'string' && isFiniteNumber(value.plantedAt);
 }
 
+function isPetState(value: unknown): boolean {
+	return (
+		isRecord(value) &&
+		isFiniteNumber(value.happiness) &&
+		isFiniteNumber(value.happinessAt) &&
+		isFiniteNumber(value.bond) &&
+		isRecord(value.readyAt) &&
+		Object.values(value.readyAt).every(isFiniteNumber)
+	);
+}
+
 function isGameState(value: unknown): value is GameState {
 	if (!isRecord(value)) return false;
-	const { clock, coins, plots, inventory } = value;
+	const { clock, coins, plots, inventory, pets } = value;
 	return (
 		isRecord(clock) &&
 		isFiniteNumber(clock.gameTime) &&
@@ -47,7 +58,9 @@ function isGameState(value: unknown): value is GameState {
 		isRecord(plots) &&
 		Object.values(plots).every(isPlotState) &&
 		isRecord(inventory) &&
-		Object.values(inventory).every(isFiniteNumber)
+		Object.values(inventory).every(isFiniteNumber) &&
+		isRecord(pets) &&
+		Object.values(pets).every(isPetState)
 	);
 }
 

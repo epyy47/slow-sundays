@@ -23,7 +23,7 @@ describe('gameTimeAt', () => {
 });
 
 describe('advanceClock', () => {
-	const state = { clock, coins: 4, plots: { a: null }, inventory: { fast: 1 } };
+	const state = { clock, coins: 4, plots: { a: null }, inventory: { fast: 1 }, pets: {} };
 
 	it('commits the game time and the device time', () => {
 		expect(advanceClock(state, 50_400)).toEqual({

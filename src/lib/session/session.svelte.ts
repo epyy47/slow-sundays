@@ -2,6 +2,8 @@ import { createAudioManager } from '#lib/audio/manager.ts';
 import { readMuted, writeMuted } from '#lib/audio/mute.ts';
 import { soundFor } from '#lib/audio/sounds.ts';
 import { crops } from '#lib/content/crops.ts';
+import { items } from '#lib/content/items.ts';
+import { pets } from '#lib/content/pets.ts';
 import { plots } from '#lib/content/plots.ts';
 import { sounds } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
@@ -44,12 +46,12 @@ class Session {
 		};
 
 		const beginInMemory = () => {
-			begin(createInitialState(plots, Date.now()), null);
+			begin(createInitialState({ plots, pets }, Date.now()), null);
 		};
 
 		const load = async () => {
 			const store = createIndexedDbStore(window.indexedDB);
-			const loaded = await loadGame(store, plots, Date.now());
+			const loaded = await loadGame(store, { plots, pets }, Date.now());
 			if (stopped) return;
 			if (loaded.status === 'newer') {
 				this.#store = null;
@@ -107,7 +109,7 @@ class Session {
 
 	send = (command: Command): CommandResult | null => {
 		if (this.state === null) return null;
-		const result = applyCommand(this.state, command, Date.now(), { crops });
+		const result = applyCommand(this.state, command, Date.now(), { crops, items, pets });
 		this.state = result.state;
 		this.gameTime = result.state.clock.gameTime;
 		if (result.ok) this.#queueSave();

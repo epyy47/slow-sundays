@@ -5,16 +5,32 @@ import { loadGame, saveGame } from './game.ts';
 import { createIndexedDbStore } from './indexeddb.ts';
 import type { SaveKey, SaveStore } from './store.ts';
 
-const plots = [
-	{ id: 'a', tile: { column: 0, row: 0 } },
-	{ id: 'b', tile: { column: 1, row: 0 } }
-];
+const world = {
+	plots: [
+		{ id: 'a', tile: { column: 0, row: 0 } },
+		{ id: 'b', tile: { column: 1, row: 0 } }
+	],
+	pets: [
+		{
+			id: 'cat',
+			homeTile: { column: 2, row: 2 },
+			stroke: { bond: 2, happiness: 10, cooldownMs: 100 },
+			bondLevels: [0, 20],
+			decayMs: 1000,
+			happyAt: 50,
+			happyBondMultiplier: 2
+		}
+	]
+};
+
+const newCat = { happiness: 0, happinessAt: 0, bond: 0, readyAt: {} };
 
 const saved: GameState = {
 	clock: { gameTime: 500, lastSeen: 9000 },
 	coins: 7,
 	plots: { a: { cropId: 'fast', plantedAt: 100 } },
-	inventory: { fast: 2 }
+	inventory: { fast: 2 },
+	pets: { cat: { happiness: 40, happinessAt: 300, bond: 12, readyAt: { stroke: 600 } } }
 };
 
 function memoryStore(initial: Partial<Record<SaveKey, unknown>> = {}) {
@@ -32,20 +48,21 @@ function memoryStore(initial: Partial<Record<SaveKey, unknown>> = {}) {
 describe('loadGame', () => {
 	it('returns a new game for an empty store', async () => {
 		const { store } = memoryStore();
-		expect(await loadGame(store, plots, 7000)).toEqual({
+		expect(await loadGame(store, world, 7000)).toEqual({
 			status: 'empty',
 			state: {
 				clock: { gameTime: 0, lastSeen: 7000 },
 				coins: 0,
 				plots: { a: null, b: null },
-				inventory: {}
+				inventory: {},
+				pets: { cat: newCat }
 			}
 		});
 	});
 
 	it('returns the saved state with the clock advanced and the plots reconciled', async () => {
-		const { store } = memoryStore({ main: { version: 1, savedAt: 9000, state: saved } });
-		expect(await loadGame(store, plots, 9300)).toEqual({
+		const { store } = memoryStore({ main: { version: 2, savedAt: 9000, state: saved } });
+		expect(await loadGame(store, world, 9300)).toEqual({
 			status: 'loaded',
 			state: {
 				...saved,
@@ -55,16 +72,37 @@ describe('loadGame', () => {
 		});
 	});
 
+	it('adds each missing pet to a save from version 1', async () => {
+		const state = {
+			clock: saved.clock,
+			coins: saved.coins,
+			plots: saved.plots,
+			inventory: saved.inventory
+		};
+		const { store } = memoryStore({ main: { version: 1, savedAt: 9000, state } });
+		expect(await loadGame(store, world, 9300)).toEqual({
+			status: 'loaded',
+			state: {
+				clock: { gameTime: 800, lastSeen: 9300 },
+				coins: 7,
+				plots: { a: { cropId: 'fast', plantedAt: 100 }, b: null },
+				inventory: { fast: 2 },
+				pets: { cat: newCat }
+			}
+		});
+	});
+
 	it('copies an unreadable save to the backup and returns a new game', async () => {
-		const broken = { version: 1, savedAt: 9000, state: { coins: 'many' } };
+		const broken = { version: 2, savedAt: 9000, state: { coins: 'many' } };
 		const { store, data } = memoryStore({ main: broken });
-		expect(await loadGame(store, plots, 7000)).toEqual({
+		expect(await loadGame(store, world, 7000)).toEqual({
 			status: 'unreadable',
 			state: {
 				clock: { gameTime: 0, lastSeen: 7000 },
 				coins: 0,
 				plots: { a: null, b: null },
-				inventory: {}
+				inventory: {},
+				pets: { cat: newCat }
 			}
 		});
 		expect(data.get('backup')).toEqual(broken);
@@ -72,16 +110,16 @@ describe('loadGame', () => {
 	});
 
 	it('returns no state for a newer save and leaves the store as it is', async () => {
-		const newer = { version: 2, savedAt: 9000, state: { future: true } };
+		const newer = { version: 3, savedAt: 9000, state: { future: true } };
 		const { store, data } = memoryStore({ main: newer });
-		expect(await loadGame(store, plots, 7000)).toEqual({ status: 'newer' });
+		expect(await loadGame(store, world, 7000)).toEqual({ status: 'newer' });
 		expect(data.get('main')).toEqual(newer);
 		expect(data.has('backup')).toBe(false);
 	});
 
 	it('writes no backup for an empty store', async () => {
 		const { store, data } = memoryStore();
-		await loadGame(store, plots, 7000);
+		await loadGame(store, world, 7000);
 		expect(data.has('backup')).toBe(false);
 	});
 });
@@ -90,14 +128,14 @@ describe('saveGame', () => {
 	it('writes the save file to the main key', async () => {
 		const { store, data } = memoryStore();
 		await saveGame(store, saved, 9500);
-		expect(data.get('main')).toEqual({ version: 1, savedAt: 9500, state: saved });
+		expect(data.get('main')).toEqual({ version: 2, savedAt: 9500, state: saved });
 	});
 
 	it('gives the same state back from IndexedDB', async () => {
 		const factory = new IDBFactory();
 		const state = { ...saved, plots: { a: saved.plots.a, b: null } };
 		await saveGame(createIndexedDbStore(factory), state, 9000);
-		const game = await loadGame(createIndexedDbStore(factory), plots, 9000);
+		const game = await loadGame(createIndexedDbStore(factory), world, 9000);
 		expect(game).toEqual({ status: 'loaded', state });
 	});
 });
