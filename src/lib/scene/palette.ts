@@ -12,5 +12,12 @@ export const palette = {
 	marker: '#ffd84d',
 	stallWood: '#c8925a',
 	stallAwning: '#e8685a',
-	stallCloth: '#fff6e6'
+	stallCloth: '#fff6e6',
+	shopWall: '#f7e3c4',
+	shopRoof: '#5fb8a6',
+	shopDoor: '#9a6a45',
+	shopSign: '#ffd9e3',
+	catFur: '#f0b97d',
+	catAccent: '#fff1dc',
+	heart: '#ff7fa8'
 };

@@ -3,9 +3,12 @@
 	import CoinCounter from '#lib/hud/CoinCounter.svelte';
 	import FpsCounter from '#lib/hud/FpsCounter.svelte';
 	import MuteButton from '#lib/hud/MuteButton.svelte';
+	import PetButton from '#lib/hud/PetButton.svelte';
+	import PetSheet from '#lib/hud/PetSheet.svelte';
 	import SaveWarning from '#lib/hud/SaveWarning.svelte';
 	import SeedBar from '#lib/hud/SeedBar.svelte';
 	import SellSheet from '#lib/hud/SellSheet.svelte';
+	import ShopSheet from '#lib/hud/ShopSheet.svelte';
 	import UpdateNotice from '#lib/hud/UpdateNotice.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import Scene from '#lib/scene/Scene.svelte';
@@ -13,6 +16,8 @@
 
 	let showFps = $state(false);
 	let sellOpen = $state(false);
+	let shopOpen = $state(false);
+	let petOpen = $state(false);
 
 	onMount(() => {
 		showFps = new URLSearchParams(window.location.search).has('fps');
@@ -27,7 +32,7 @@
 </svelte:head>
 
 <main>
-	<Scene onstall={() => (sellOpen = true)} />
+	<Scene onstall={() => (sellOpen = true)} onshop={() => (shopOpen = true)} />
 </main>
 
 {#if showFps}
@@ -36,9 +41,12 @@
 
 <CoinCounter />
 <MuteButton />
+<PetButton onopen={() => (petOpen = true)} />
 <SaveWarning />
 <SeedBar />
 <SellSheet open={sellOpen} onclose={() => (sellOpen = false)} />
+<ShopSheet open={shopOpen} onclose={() => (shopOpen = false)} />
+<PetSheet open={petOpen} onclose={() => (petOpen = false)} />
 <UpdateNotice />
 
 <style>
