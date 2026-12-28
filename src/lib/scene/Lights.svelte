@@ -4,7 +4,9 @@
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { palette } from './palette.ts';
 
-	const { invalidate } = useThrelte();
+	let { staticShadows = false }: { staticShadows?: boolean } = $props();
+
+	const { renderer, invalidate } = useThrelte();
 
 	let sun = $state.raw<DirectionalLight>();
 
@@ -22,6 +24,8 @@
 			shadow.map.dispose();
 			shadow.map = null;
 		}
+		renderer.shadowMap.autoUpdate = !staticShadows;
+		renderer.shadowMap.needsUpdate = true;
 		invalidate();
 	});
 </script>
@@ -30,7 +34,7 @@
 
 <T.DirectionalLight
 	bind:ref={sun}
-	position={[10, 18, 6]}
+	position={[-6, 18, 8]}
 	color={palette.sun}
 	intensity={2.2}
 	shadow.camera.left={-12}

@@ -1,0 +1,33 @@
+{
+	"crop-radish": {
+		"DarkRed": [0.1875, 0.955],
+		"DarkGreen": [0.5625, 0.4]
+	},
+	"crop-carrot": {
+		"LightOrange": [0.9375, 0.03],
+		"Green": [0.5625, 0.29],
+		"DarkGreen2": [0.5625, 0.4]
+	},
+	"crop-pumpkin": {
+		"Orange": [0.5625, 0.9],
+		"Green": [0.5625, 0.35],
+		"DarkGreen": [0.5625, 0.44]
+	},
+	"bush-berries": {
+		"Berry": [0.8125, 0.73],
+		"DarkBrown": [0.3125, 0.46],
+		"Green_Bush": [0.5625, 0.36]
+	},
+	"flower": {
+		"Cyan": [0.0625, 0.27],
+		"Yellow": [0.3125, 0.76],
+		"DarkGreen2": [0.5625, 0.4]
+	},
+	"grass": {
+		"Green_Grass": [0.5625, 0.27]
+	},
+	"crop-radish-1": {
+		"DarkRed": [0.5625, 0.33],
+		"DarkGreen": [0.5625, 0.4]
+	}
+}

@@ -5,7 +5,9 @@
 	import { gridBounds } from '#lib/core/grid.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
+	import Atlas from './Atlas.svelte';
 	import CameraRig from './CameraRig.svelte';
+	import Dressing from './Dressing.svelte';
 	import Farm from './Farm.svelte';
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
@@ -24,10 +26,12 @@
 	toneMapping={NoToneMapping}
 >
 	<Quality />
+	<Atlas />
 	<T.Color attach="background" args={[palette.water]} />
 	<CameraRig {bounds} />
-	<Lights />
+	<Lights staticShadows />
 	<Island grid={island} />
+	<Dressing />
 	{#if session.status === 'playing' && session.state !== null}
 		<Farm {onstall} {onshop} />
 	{/if}

@@ -1,0 +1,226 @@
+export type Mode = 'walk' | 'sit' | 'sleep';
+export type Triple = [number, number, number];
+
+export interface Joint {
+	position: Triple;
+	rotation: Triple;
+	scale: Triple;
+}
+
+export interface Pose {
+	body: Joint;
+	head: Joint;
+	legs: Joint[];
+	tailBase: Triple;
+	tail: Triple[];
+	eyes: number;
+	shadow: Triple;
+}
+
+export const MODES: Mode[] = ['walk', 'sit', 'sleep'];
+
+// --- Timing ---
+export const BLEND_SECONDS = 0.3;
+export const WALK_CYCLE_SPEED = 11;
+export const BLINK_SECONDS = 0.16;
+export const BLINK_MIN_SECONDS = 2.5;
+export const BLINK_MAX_SECONDS = 5;
+export const PURR_SECONDS = 0.7;
+
+// --- Motion ---
+const LEG_SWING = 0.5;
+const LEG_LIFT = 0.018;
+const LEG_PHASES = [0, Math.PI, Math.PI, 0];
+const BODY_BOB = 0.009;
+const BODY_WADDLE = 0.045;
+const HEAD_BOB = 0.007;
+const HEAD_NOD = 0.05;
+const TAIL_WAG = 0.16;
+const BREATH_SPEED = 2.4;
+const BREATH_SIZE = 0.016;
+const SLEEP_BREATH_SPEED = 1.3;
+const SLEEP_BREATH_SIZE = 0.04;
+const TAIL_SWAY_SPEED = 1.7;
+const TAIL_SWAY = 0.11;
+const TAIL_SWAY_LAG = 0.55;
+const SLEEP_TAIL_SWAY = 0.2;
+const PURR_SQUASH = 0.1;
+const PURR_WOBBLES = 3;
+
+const ONE: Triple = [1, 1, 1];
+const FLAT = -1.5;
+
+function joint(position: Triple, rotation: Triple = [0, 0, 0], scale: Triple = ONE): Joint {
+	return { position, rotation, scale };
+}
+
+function pair(position: Triple, rotation: Triple = [0, 0, 0], size = 1): Joint[] {
+	const [x, y, z] = position;
+	const [pitch, yaw, roll] = rotation;
+	const scale: Triple = [size, size, size];
+	return [joint([-x, y, z], [pitch, -yaw, -roll], scale), joint([x, y, z], rotation, scale)];
+}
+
+export const POSES: Record<Mode, Pose> = {
+	walk: {
+		body: joint([0, 0.215, -0.03], [-0.06, 0, 0]),
+		head: joint([0, 0.385, 0.175], [-0.2, 0, 0]),
+		legs: [...pair([0.085, 0.135, 0.1]), ...pair([0.095, 0.135, -0.15])],
+		tailBase: [0, 0.27, -0.19],
+		tail: [
+			[1.0, 0, 0],
+			[0.3, 0, 0],
+			[0.3, 0, 0],
+			[0.45, 0, 0]
+		],
+		eyes: 1,
+		shadow: [0.3, 1, 0.38]
+	},
+	sit: {
+		body: joint([0, 0.2, -0.05], [-1.02, 0, 0], [1.04, 1, 0.98]),
+		head: joint([0, 0.475, 0.055], [-0.22, 0, 0]),
+		legs: [
+			...pair([0.07, 0.14, 0.105], [0.08, 0, 0]),
+			...pair([0.11, 0.05, -0.05], [FLAT, 0.2, 0], 0.85)
+		],
+		tailBase: [0.09, 0.1, -0.17],
+		tail: [
+			[0, -1.45, 0],
+			[0, -0.75, 0],
+			[0, -0.6, 0],
+			[0, -0.4, 0]
+		],
+		eyes: 1,
+		shadow: [0.36, 1, 0.34]
+	},
+	sleep: {
+		body: joint([0, 0.14, -0.03], [0, 0, 0], [1.1, 0.95, 0.82]),
+		head: joint([-0.07, 0.155, 0.14], [-0.1, 0.35, 0.15]),
+		legs: [
+			joint([-0.13, 0.045, 0.2], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
+			joint([-0.01, 0.045, 0.21], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
+			...pair([0.1, 0.05, -0.1], [FLAT, 0, 0], 0.8)
+		],
+		tailBase: [0.1, 0.1, -0.12],
+		tail: [
+			[0, -1.85, 0],
+			[0, -0.75, 0],
+			[0, -0.6, 0],
+			[0, -0.8, 0]
+		],
+		eyes: 0,
+		shadow: [0.4, 1, 0.4]
+	}
+};
+
+// --- Blending ---
+export function ease(t: number): number {
+	const clamped = Math.min(1, Math.max(0, t));
+	return clamped * clamped * (3 - 2 * clamped);
+}
+
+export function stepWeights(weights: Triple, mode: Mode, delta: number): boolean {
+	const step = delta / BLEND_SECONDS;
+	let changed = false;
+	for (let index = 0; index < MODES.length; index++) {
+		const goal = MODES[index] === mode ? 1 : 0;
+		const current = weights[index];
+		if (current === goal) continue;
+		weights[index] =
+			current < goal ? Math.min(goal, current + step) : Math.max(goal, current - step);
+		changed = true;
+	}
+	return changed;
+}
+
+function mixTriple(out: Triple, pick: (pose: Pose) => Triple, shares: Triple): void {
+	for (let axis = 0; axis < 3; axis++) {
+		let value = 0;
+		for (let index = 0; index < MODES.length; index++) {
+			value += pick(POSES[MODES[index]])[axis] * shares[index];
+		}
+		out[axis] = value;
+	}
+}
+
+function mixJoint(out: Joint, pick: (pose: Pose) => Joint, shares: Triple): void {
+	mixTriple(out.position, (pose) => pick(pose).position, shares);
+	mixTriple(out.rotation, (pose) => pick(pose).rotation, shares);
+	mixTriple(out.scale, (pose) => pick(pose).scale, shares);
+}
+
+export function createPose(): Pose {
+	return structuredClone(POSES.sit);
+}
+
+export function mixPoses(out: Pose, weights: Triple): void {
+	const eased: Triple = [ease(weights[0]), ease(weights[1]), ease(weights[2])];
+	const total = eased[0] + eased[1] + eased[2] || 1;
+	const shares: Triple = [eased[0] / total, eased[1] / total, eased[2] / total];
+	mixJoint(out.body, (pose) => pose.body, shares);
+	mixJoint(out.head, (pose) => pose.head, shares);
+	for (let index = 0; index < out.legs.length; index++) {
+		mixJoint(out.legs[index], (pose) => pose.legs[index], shares);
+	}
+	mixTriple(out.tailBase, (pose) => pose.tailBase, shares);
+	for (let index = 0; index < out.tail.length; index++) {
+		mixTriple(out.tail[index], (pose) => pose.tail[index], shares);
+	}
+	mixTriple(out.shadow, (pose) => pose.shadow, shares);
+	out.eyes = 0;
+	for (let index = 0; index < MODES.length; index++) {
+		out.eyes += POSES[MODES[index]].eyes * shares[index];
+	}
+}
+
+// --- Walk cycle ---
+export function applyWalk(pose: Pose, phase: number, weight: number): void {
+	if (weight <= 0) return;
+	for (let index = 0; index < pose.legs.length; index++) {
+		const leg = pose.legs[index];
+		const legPhase = phase + LEG_PHASES[index];
+		leg.rotation[0] += Math.sin(legPhase) * LEG_SWING * weight;
+		leg.position[1] += Math.max(0, -Math.cos(legPhase)) * LEG_LIFT * weight;
+	}
+	const bob = Math.sin(phase * 2);
+	pose.body.position[1] += bob * BODY_BOB * weight;
+	pose.body.rotation[2] += Math.sin(phase) * BODY_WADDLE * weight;
+	pose.head.position[1] += Math.sin(phase * 2 - 0.7) * HEAD_BOB * weight;
+	pose.head.rotation[0] += Math.sin(phase * 2 - 0.7) * HEAD_NOD * weight;
+	pose.head.rotation[2] -= Math.sin(phase) * BODY_WADDLE * 0.6 * weight;
+	pose.tailBase[1] += bob * BODY_BOB * weight;
+	pose.tail[0][1] += Math.sin(phase) * TAIL_WAG * weight;
+	pose.tail[2][1] += Math.sin(phase - 0.8) * TAIL_WAG * weight;
+}
+
+// --- Idle ---
+export function applyBreath(pose: Pose, time: number, sleep: number): void {
+	const awake = Math.sin(time * BREATH_SPEED) * BREATH_SIZE * (1 - sleep);
+	const asleep = Math.sin(time * SLEEP_BREATH_SPEED) * SLEEP_BREATH_SIZE * sleep;
+	const breath = awake + asleep;
+	pose.body.scale[0] *= 1 + breath;
+	pose.body.scale[1] *= 1 + breath;
+	pose.body.position[1] += breath * 0.05;
+	pose.head.position[1] += breath * 0.12;
+}
+
+export function applyTailSway(pose: Pose, time: number, sleep: number): void {
+	const amount = TAIL_SWAY * (1 - sleep) + TAIL_SWAY * SLEEP_TAIL_SWAY * sleep;
+	for (let index = 0; index < pose.tail.length; index++) {
+		const reach = (index + 1) / pose.tail.length;
+		pose.tail[index][1] +=
+			Math.sin(time * TAIL_SWAY_SPEED - index * TAIL_SWAY_LAG) * amount * reach;
+	}
+}
+
+// --- Blink ---
+export function blinkOpenness(progress: number): number {
+	if (progress <= 0 || progress >= 1) return 1;
+	return Math.abs(1 - 2 * progress);
+}
+
+// --- Purr ---
+export function purrSquash(progress: number): number {
+	if (progress <= 0 || progress >= 1) return 0;
+	return Math.sin(progress * Math.PI * PURR_WOBBLES) * (1 - progress) * PURR_SQUASH;
+}
