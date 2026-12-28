@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { T } from '@threlte/core';
+	import { interactivity } from '@threlte/extras';
+	import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+	import { tokens } from '#lib/assets/tokens.ts';
+	import { island } from '#lib/content/island.ts';
+	import { gridBounds, tileToWorld } from '#lib/core/grid.ts';
+	import CameraRig from './CameraRig.svelte';
+	import Cat from './Cat.svelte';
+	import Island from './Island.svelte';
+	import Lights from './Lights.svelte';
+	import type { Mode } from './cat/poses.ts';
+
+	type View = 'game' | 'near' | 'close' | 'front';
+
+	let { view = 'near' }: { view?: View } = $props();
+
+	const AZIMUTH = MathUtils.degToRad(45);
+	const SPACING = 0.85;
+	const THREE_QUARTER = AZIMUTH - 0.55;
+	const CENTRE = { column: 5.5, row: 5.5 };
+
+	const SHOTS: Record<Exclude<View, 'game'>, { distance: number; polar: number; lift: number }> = {
+		near: { distance: 9, polar: 42, lift: 0.3 },
+		close: { distance: 6.2, polar: 52, lift: 0.3 },
+		front: { distance: 6.5, polar: 74, lift: 0.35 }
+	};
+
+	const bounds = gridBounds(island);
+	const middle = tileToWorld(island, CENTRE);
+
+	const cats: { mode: Mode; column: number; row: number; heading: number }[] = (
+		['walk', 'sit', 'sleep'] as const
+	).map((mode, index) => ({
+		mode,
+		column: CENTRE.column + (index - 1) * SPACING,
+		row: CENTRE.row - (index - 1) * SPACING,
+		heading: THREE_QUARTER
+	}));
+
+	const shot = $derived(view === 'game' ? null : SHOTS[view]);
+	const eye = $derived(
+		shot === null
+			? null
+			: new Vector3()
+					.setFromSphericalCoords(shot.distance, MathUtils.degToRad(shot.polar), AZIMUTH)
+					.add(new Vector3(middle.x, shot.lift, middle.z))
+	);
+
+	function aim(camera: PerspectiveCamera) {
+		camera.lookAt(middle.x, shot?.lift ?? 0, middle.z);
+	}
+
+	interactivity();
+</script>
+
+<T.Color attach="background" args={[tokens.water]} />
+{#if eye === null}
+	<CameraRig {bounds} />
+{:else}
+	{#key view}
+		<T.PerspectiveCamera
+			makeDefault
+			fov={25}
+			near={1}
+			far={300}
+			position={eye.toArray()}
+			oncreate={aim}
+		/>
+	{/key}
+{/if}
+<Lights />
+<Island grid={island} />
+
+{#each cats as pin (pin.mode)}
+	<Cat {pin} />
+{/each}
