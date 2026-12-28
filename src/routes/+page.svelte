@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import CoinCounter from '#lib/hud/CoinCounter.svelte';
-	import FpsCounter from '#lib/hud/FpsCounter.svelte';
+	import DebugOverlay from '#lib/hud/DebugOverlay.svelte';
 	import MuteButton from '#lib/hud/MuteButton.svelte';
 	import PetButton from '#lib/hud/PetButton.svelte';
 	import PetSheet from '#lib/hud/PetSheet.svelte';
@@ -11,18 +11,27 @@
 	import ShopSheet from '#lib/hud/ShopSheet.svelte';
 	import UpdateNotice from '#lib/hud/UpdateNotice.svelte';
 	import { messages } from '#lib/messages/en.ts';
+	import { parseFlags } from '#lib/quality/flags.ts';
+	import { REDUCED_MOTION_QUERY } from '#lib/quality/motion.ts';
+	import { quality } from '#lib/quality/quality.svelte.ts';
 	import Scene from '#lib/scene/Scene.svelte';
 	import { session } from '#lib/session/session.svelte.ts';
 
-	let showFps = $state(false);
 	let sellOpen = $state(false);
 	let shopOpen = $state(false);
 	let petOpen = $state(false);
 
 	onMount(() => {
-		showFps = new URLSearchParams(window.location.search).has('fps');
+		quality.configure(parseFlags(window.location.search));
+		const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+		const onmotion = () => quality.setReducedMotion(reducedMotion.matches);
+		onmotion();
+		reducedMotion.addEventListener('change', onmotion);
 		const stop = session.start();
-		return () => stop();
+		return () => {
+			reducedMotion.removeEventListener('change', onmotion);
+			stop();
+		};
 	});
 </script>
 
@@ -35,8 +44,8 @@
 	<Scene onstall={() => (sellOpen = true)} onshop={() => (shopOpen = true)} />
 </main>
 
-{#if showFps}
-	<FpsCounter />
+{#if quality.debug}
+	<DebugOverlay />
 {/if}
 
 <CoinCounter />

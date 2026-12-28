@@ -1,17 +1,38 @@
 <script lang="ts">
-	import { T } from '@threlte/core';
+	import { T, useThrelte } from '@threlte/core';
+	import type { DirectionalLight } from 'three';
+	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { palette } from './palette.ts';
+
+	const { invalidate } = useThrelte();
+
+	let sun = $state.raw<DirectionalLight>();
+
+	const shadowMapSize = $derived(quality.settings.shadowMapSize);
+
+	// --- Shadow map per tier ---
+	$effect(() => {
+		if (sun === undefined) return;
+		const { shadow } = sun;
+		sun.castShadow = shadowMapSize > 0;
+		if (shadowMapSize > 0) {
+			shadow.mapSize.set(shadowMapSize, shadowMapSize);
+		} else if (shadow.map !== null) {
+			shadow.map.depthTexture?.dispose();
+			shadow.map.dispose();
+			shadow.map = null;
+		}
+		invalidate();
+	});
 </script>
 
 <T.HemisphereLight args={[palette.sky, palette.ground, 1.6]} />
 
 <T.DirectionalLight
+	bind:ref={sun}
 	position={[10, 18, 6]}
 	color={palette.sun}
 	intensity={2.2}
-	castShadow
-	shadow.mapSize.width={1024}
-	shadow.mapSize.height={1024}
 	shadow.camera.left={-12}
 	shadow.camera.right={12}
 	shadow.camera.top={12}

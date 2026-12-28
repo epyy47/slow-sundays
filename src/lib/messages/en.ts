@@ -27,7 +27,26 @@ function duration(ms: number): string {
 export const messages = {
 	title: 'Slow Sundays',
 	description: 'A cozy farm game about crops, coins and pets.',
-	fps: (value: number) => `${value} fps`,
+	debug: {
+		fps: (fps: number, hz: number | null) => `${fps} fps / ${hz ?? '?'} Hz`,
+		cpu: (ms: number | null, passes: number) => {
+			if (ms === null) return 'cpu n/a';
+			const total = `cpu ${ms.toFixed(1)} ms`;
+			return passes > 1 ? `${total} (${(ms / passes).toFixed(1)} per pass)` : total;
+		},
+		gpu: (ms: number | null) => (ms === null ? 'gpu n/a' : `gpu ${ms.toFixed(1)} ms`),
+		draws: (calls: number, triangles: number) => `${calls} calls / ${triangles} tris per pass`,
+		shadowMaps: (count: number, size: number) =>
+			count === 0 ? 'shadow maps 0' : `shadow maps ${count} @ ${size}`,
+		tier: (tier: string, forced: boolean) => (forced ? `tier ${tier} (forced)` : `tier ${tier}`),
+		pixelRatio: (used: number, device: number) => `dpr ${used} of ${device}`,
+		load: (passes: number, best: number | null, searching: boolean) => {
+			const held = best === null ? '?' : `${best}`;
+			return `load ×${passes} / best held ×${held}${searching ? ' (searching)' : ''}`;
+		},
+		download: (megabytes: number | null) =>
+			megabytes === null ? 'download n/a' : `download ${megabytes.toFixed(2)} MB`
+	},
 	duration,
 	cropName: (cropId: string) => cropNames[cropId] ?? cropId,
 	itemName: (itemId: string) => itemNames[itemId] ?? itemId,
