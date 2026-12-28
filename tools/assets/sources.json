@@ -1,0 +1,426 @@
+[
+	{
+		"id": "stall",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "building_market_red.gltf",
+		"output": "assets/models/stall.glb"
+	},
+	{
+		"id": "shop",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "building_home_A_blue.gltf",
+		"output": "assets/models/shop.glb"
+	},
+	{
+		"id": "house",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "building_home_B_red.gltf",
+		"output": "assets/models/house.glb"
+	},
+	{
+		"id": "well",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "building_well_red.gltf",
+		"output": "assets/models/well.glb"
+	},
+	{
+		"id": "fence",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "fence_wood_straight.gltf",
+		"output": "assets/models/fence.glb"
+	},
+	{
+		"id": "fence-gate",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "fence_wood_straight_gate.gltf",
+		"output": "assets/models/fence-gate.glb"
+	},
+	{
+		"id": "tree-a",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "tree_single_A.gltf",
+		"output": "assets/models/tree-a.glb"
+	},
+	{
+		"id": "tree-b",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "tree_single_B.gltf",
+		"output": "assets/models/tree-b.glb"
+	},
+	{
+		"id": "trees-small",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "trees_A_small.gltf",
+		"output": "assets/models/trees-small.glb"
+	},
+	{
+		"id": "rock-a",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "rock_single_A.gltf",
+		"output": "assets/models/rock-a.glb"
+	},
+	{
+		"id": "rock-b",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "rock_single_B.gltf",
+		"output": "assets/models/rock-b.glb"
+	},
+	{
+		"id": "rock-c",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "rock_single_C.gltf",
+		"output": "assets/models/rock-c.glb"
+	},
+	{
+		"id": "rock-d",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "rock_single_D.gltf",
+		"output": "assets/models/rock-d.glb"
+	},
+	{
+		"id": "rock-e",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "rock_single_E.gltf",
+		"output": "assets/models/rock-e.glb"
+	},
+	{
+		"id": "barrel",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "barrel.gltf",
+		"output": "assets/models/barrel.glb"
+	},
+	{
+		"id": "crate",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "crate_A_small.gltf",
+		"output": "assets/models/crate.glb"
+	},
+	{
+		"id": "crate-open",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "crate_open.gltf",
+		"output": "assets/models/crate-open.glb"
+	},
+	{
+		"id": "sack",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "sack.gltf",
+		"output": "assets/models/sack.glb"
+	},
+	{
+		"id": "wheelbarrow",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "wheelbarrow.gltf",
+		"output": "assets/models/wheelbarrow.glb"
+	},
+	{
+		"id": "bucket",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "bucket_water.gltf",
+		"output": "assets/models/bucket.glb"
+	},
+	{
+		"id": "waterlily-a",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "waterlily_A.gltf",
+		"output": "assets/models/waterlily-a.glb"
+	},
+	{
+		"id": "waterlily-b",
+		"pack": "kaykit-medieval-hexagon",
+		"packUrl": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+		"licence": "CC0-1.0",
+		"source": "waterlily_B.gltf",
+		"output": "assets/models/waterlily-b.glb"
+	},
+	{
+		"id": "crop-radish-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Beet_1.obj",
+		"output": "assets/models/crop-radish-1.glb"
+	},
+	{
+		"id": "crop-radish-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Beet_2.obj",
+		"output": "assets/models/crop-radish-2.glb"
+	},
+	{
+		"id": "crop-radish-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Beet_3.obj",
+		"output": "assets/models/crop-radish-3.glb"
+	},
+	{
+		"id": "crop-radish-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Beet_4.obj",
+		"output": "assets/models/crop-radish-4.glb"
+	},
+	{
+		"id": "crop-radish-ripe",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Beet_Crop.obj",
+		"output": "assets/models/crop-radish-ripe.glb"
+	},
+	{
+		"id": "crop-carrot-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Carrot_1.obj",
+		"output": "assets/models/crop-carrot-1.glb"
+	},
+	{
+		"id": "crop-carrot-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Carrot_2.obj",
+		"output": "assets/models/crop-carrot-2.glb"
+	},
+	{
+		"id": "crop-carrot-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Carrot_3.obj",
+		"output": "assets/models/crop-carrot-3.glb"
+	},
+	{
+		"id": "crop-carrot-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Carrot_4.obj",
+		"output": "assets/models/crop-carrot-4.glb"
+	},
+	{
+		"id": "crop-carrot-ripe",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Carrot_Crop.obj",
+		"output": "assets/models/crop-carrot-ripe.glb"
+	},
+	{
+		"id": "crop-pumpkin-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_1.obj",
+		"output": "assets/models/crop-pumpkin-1.glb"
+	},
+	{
+		"id": "crop-pumpkin-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_2.obj",
+		"output": "assets/models/crop-pumpkin-2.glb"
+	},
+	{
+		"id": "crop-pumpkin-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_3.obj",
+		"output": "assets/models/crop-pumpkin-3.glb"
+	},
+	{
+		"id": "crop-pumpkin-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_4.obj",
+		"output": "assets/models/crop-pumpkin-4.glb"
+	},
+	{
+		"id": "crop-pumpkin-ripe",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_Crop.obj",
+		"output": "assets/models/crop-pumpkin-ripe.glb"
+	},
+	{
+		"id": "crop-pumpkin-harvested",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Pumpkin_Harvested.obj",
+		"output": "assets/models/crop-pumpkin-harvested.glb"
+	},
+	{
+		"id": "bush-berries-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_1.obj",
+		"output": "assets/models/bush-berries-1.glb"
+	},
+	{
+		"id": "bush-berries-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_2.obj",
+		"output": "assets/models/bush-berries-2.glb"
+	},
+	{
+		"id": "bush-berries-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_3.obj",
+		"output": "assets/models/bush-berries-3.glb"
+	},
+	{
+		"id": "bush-berries-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_4.obj",
+		"output": "assets/models/bush-berries-4.glb"
+	},
+	{
+		"id": "bush-berries-ripe",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_Crop.obj",
+		"output": "assets/models/bush-berries-ripe.glb"
+	},
+	{
+		"id": "bush-berries-harvested",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "BushBerries_Harvested.obj",
+		"output": "assets/models/bush-berries-harvested.glb"
+	},
+	{
+		"id": "flower-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Flower_1.obj",
+		"output": "assets/models/flower-1.glb"
+	},
+	{
+		"id": "flower-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Flower_2.obj",
+		"output": "assets/models/flower-2.glb"
+	},
+	{
+		"id": "flower-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Flower_3.obj",
+		"output": "assets/models/flower-3.glb"
+	},
+	{
+		"id": "flower-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Flower_4.obj",
+		"output": "assets/models/flower-4.glb"
+	},
+	{
+		"id": "flowers-ripe",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Flowers_Crop.obj",
+		"output": "assets/models/flowers-ripe.glb"
+	},
+	{
+		"id": "grass-1",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Grass_1.obj",
+		"output": "assets/models/grass-1.glb"
+	},
+	{
+		"id": "grass-2",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Grass_2.obj",
+		"output": "assets/models/grass-2.glb"
+	},
+	{
+		"id": "grass-3",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Grass_3.obj",
+		"output": "assets/models/grass-3.glb"
+	},
+	{
+		"id": "grass-4",
+		"pack": "quaternius-ultimate-crops",
+		"packUrl": "https://quaternius.com/packs/ultimatecrops.html",
+		"licence": "CC0-1.0",
+		"source": "Grass_4.obj",
+		"output": "assets/models/grass-4.glb"
+	}
+]
