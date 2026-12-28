@@ -2,7 +2,7 @@
 
 Slow Sundays is a cozy 3D farm game for the browser. The player grows crops, sells the crops for coins, and uses the coins to buy food, treats and toys for pets. The bond with each pet unlocks the rest of the world.
 
-Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. The next stage is Stage 3: Look and feel.
+Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. The next stage is Stage 3: Look and feel. The Stage 3 decisions were agreed on 2026-12-28. The style sheet in `docs/style/` was approved on 2026-12-28.
 
 ## 1. Decisions
 
@@ -24,7 +24,7 @@ Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. 
 | 14 | Pet play | Feed, give a toy, and stroke by touch. The pet also walks, sits and sleeps by itself. |
 | 15 | Performance | 60 fps on a mid-range phone, automatic quality tiers, hard budgets, and a check on a real phone at the end of each stage. |
 | 16 | Visual style | Soft stylised materials, one sun with one shadow map, a warm ambient light, blob shadows, no heavy post-processing, WebGL 2. |
-| 17 | 2D art | Codex image generation makes the style sheet and all 2D art. Each image goes through the asset pipeline. |
+| 17 | 2D art | Codex image generation makes the style sheet and the illustrated icons. Hand-written SVG and CSS make the HUD chrome and the glyphs. Each image goes through the asset pipeline. |
 | 18 | HUD | A Svelte DOM overlay above the canvas. Only small markers live in the 3D scene. |
 | 19 | Audio | The audio manager and a small sound set come with Stage 1. Music and ambience come in Stage 3. |
 | 20 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a manual phone check. |
@@ -72,8 +72,10 @@ The look uses round chunky shapes, bright colours and soft light. All characters
 | `src/lib/content/` | Definitions for crops, items, pets, zones and bond levels as data | Nothing |
 | `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | `core` |
 | `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves, plays sounds | `core`, `content`, `save`, `audio` |
-| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session` |
-| `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session` |
+| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session`, `quality`, `assets` |
+| `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session`, `quality`, `assets` |
+| `src/lib/quality/` | The quality tier controller and the reduce-motion flag | Nothing |
+| `src/lib/assets/` | The asset manifest and the preloader | `content` |
 | `src/lib/audio/` | The audio manager | `content` |
 | `src/lib/messages/` | The English strings | Nothing |
 | `tools/assets/` | The asset pipeline scripts | Not applicable |
@@ -143,6 +145,56 @@ Limits that later stages take over:
 
 - Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, music, ambience, and quality tiers.
 - Exit condition: the game holds the performance budgets with final art on a mid-range phone.
+
+Slices, one PR each, in this order. Each slice ends with a phone check. The owner approves the cat and the crops in the game scene before slice 3b closes, because the style sheet shows more detail than the 3D models have.
+
+| Slice | Content |
+|---|---|
+| 3a | The style sheet, the asset pipeline, the quality tiers, and the debug overlay |
+| 3b | The models and the shared material set |
+| 3c | The HUD art and the effects |
+| 3d | The music, the ambience and the recorded sounds |
+
+Decisions:
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Style lead | The packs lead. The style sheet matches the shapes of the pack models. |
+| 2 | Style sheet | The base pack models go into the scene first. Codex then makes 3 candidates with different palettes and moods. The owner picks one, with one revision round. The sheet is saved in `docs/style/` and the palette becomes tokens. No art work for 3b or 3c starts before the approval. |
+| 3 | Base packs | KayKit and Tiny Treats (CC0) for the buildings, the nature and the island dressing. |
+| 4 | Crop models | Quaternius Ultimate Crops (CC0), converted to glTF, recoloured to the atlas, with smooth normals. The pack has no radish, so the radish uses the beet model with a pink colour. |
+| 5 | Cat | A procedural cat made in code from round shapes: short legs, a fluffy tail and ruff, ear tufts. The code-driven walk, sit and sleep stay and improve, with a blink, a tail sway and a purr squash. |
+| 6 | Stroke | A tap still strokes, with no change to `core`. A rub that starts on the cat stops the camera pan and gives a lean, a purr and hearts as view feedback only. |
+| 7 | Island | The dressing is a data list in `content` and goes around the rim. The centre stays clear for the Stage 4 zones. The checkerboard becomes a subtle two-tone. The island gets a path, a gate, and animated water with a foam ring. The dressing is instanced. |
+| 8 | Materials | One shared Lambert material on the gradient atlas, plus named extras for the water, the cat fur, the ground and the markers. Tone mapping stays off. |
+| 9 | Shadows | Static objects cast into the one shadow map, which updates only on a change. The cat and the crops get blob shadows. The low tier has no shadow map and uses blob shadows only. |
+| 10 | Model pipeline | A Node script with glTF Transform: dedup, prune, weld, merge to the shared material, WebP textures, and Meshopt compression. The script reports size and triangles and fails over budget. |
+| 11 | Quality tiers | Three tiers: low, medium and high. The tiers set the pixel ratio, the shadow map and the effects density. The game picks the tier from measured frame time, steps down when the time stays over budget, and steps up only after a long stable period. There is no manual override. |
+| 12 | HUD | All colours, radii and shadows move to one set of CSS tokens from the style sheet. One self-hosted subset display font is for headings and numbers. Codex icons replace the dots for the crops, the shop items, the cat and the coin. SVG glyphs are for mute and close. The layout and the component structure stay. |
+| 13 | Effects | Feedback on each action: plant, harvest, sell, feed, toy, stroke, and a ripe crop. Ambient life: water shimmer, sway, and a few petals or butterflies. All particles come from one pooled instanced system. Ambient motion is full on high, reduced on medium and off on low. |
+| 14 | Reduce motion | The game obeys the system setting. Ambient motion goes off, particles become a short fade, HUD transitions become quick fades, and the camera does not ease. There is no toggle in the game. |
+| 15 | Audio source | Curated CC0 libraries for the effects, the ambience loops and 1 or 2 music loops. The owner picks from a shortlist with licence links. The output is Opus with an AAC fallback, with normalised loudness. |
+| 16 | Audio controls | The mute button opens a popover with two toggles: Music, and Sounds. The setting stays in `localStorage`. The audio starts after the first tap, pauses when the tab is hidden, and loads outside the initial download. |
+| 17 | Loading | A DOM splash covers the canvas until all visual assets load and the first frame renders. Then the splash fades out. |
+| 18 | Asset storage | The repo holds only the source files in use, in `tools/assets/source/`, with a manifest of pack, URL, licence and output path, the processed outputs, and a CREDITS file. `.gitattributes` marks the model and audio files as binary. There is no Git LFS. |
+| 19 | Layers | `quality` and `assets` are new layers. The model, icon and sound file names for each id are data in `content`. The tokens are one CSS file, and `palette.ts` comes from the same source. |
+| 20 | Dependencies | `@gltf-transform` as a dev dependency, and one font file. The Meshopt decoder comes with three. |
+| 21 | Testing | TDD for the tier controller, the audio settings store, the particle pool bookkeeping and the manifest checks. A test confirms that each content id has a model or an icon, and a sound. The scene and the HUD get type checks, lint and the phone check. `core` and the save format do not change, so there is no migration. |
+| 22 | Test devices | iPhone 13 Pro and iPhone 13 Pro Max. |
+
+Exit proof. The stage passes when all three items hold:
+
+1. The debug overlay shows 100 draw calls or fewer, 150k triangles or fewer, an initial download of 5 MB or less, and one shadow map.
+2. The iPhone 13 Pro holds 60 fps at the medium tier through a scripted tour (pan, zoom, harvest, sell, feed) while the overlay draws the scene 4 times in each frame, and the CPU work in each frame stays at 4 ms or less. The overlay reports the highest multiplier that still holds 60 fps.
+3. The tier controller steps down under artificial load.
+
+The 4 times multiplier is an estimate of the difference between the test phone and a mid-range Android phone. A check on a real mid-range Android phone is still open.
+
+Checks at the start of slice 3a:
+
+- Confirm the look of the KayKit and Tiny Treats models in the scene.
+- Confirm that Ultimate Crops has a radish, a carrot and a pumpkin, and that the conversion works with no Blender.
+- Confirm how Safari on the test phones paces and times frames, before the overlay is built.
 
 ### Stage 4: Progression
 
