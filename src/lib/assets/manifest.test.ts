@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cropModels } from '#lib/content/cropModels.ts';
 import { crops } from '#lib/content/crops.ts';
 import { ATLAS_PATH, models } from './manifest.ts';
 
@@ -39,6 +40,18 @@ describe('asset manifest', () => {
 		for (const crop of crops) {
 			for (const stage of ['1', '2', '3', '4', 'ripe']) {
 				expect(ids.has(`crop-${crop.id}-${stage}`), `crop-${crop.id}-${stage}`).toBe(true);
+			}
+		}
+	});
+
+	it('has a model in the manifest for every growth step of every crop', () => {
+		const ids = new Set(Object.keys(models));
+		for (const crop of crops) {
+			const entry = cropModels[crop.id];
+			expect(entry, crop.id).toBeDefined();
+			expect(entry.growing.length, crop.id).toBeGreaterThan(0);
+			for (const id of [...entry.growing, entry.ready]) {
+				expect(ids.has(id), id).toBe(true);
 			}
 		}
 	});

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { T } from '@threlte/core';
-	import { useTexture } from '@threlte/extras';
-	import { ATLAS_PATH, type ModelId } from '#lib/assets/manifest.ts';
+	import type { ModelId } from '#lib/assets/manifest.ts';
 	import { island } from '#lib/content/island.ts';
 	import { gridBounds } from '#lib/core/grid.ts';
+	import Atlas from './Atlas.svelte';
 	import CameraRig from './CameraRig.svelte';
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
-	import PreviewModel from './PreviewModel.svelte';
+	import ModelMesh from './ModelMesh.svelte';
 	import { palette } from './palette.ts';
 
 	interface Placement {
@@ -18,19 +18,12 @@
 		turn?: number;
 	}
 
-	const CROP_SCALE = 1;
+	const CROP_SCALE = 1.6;
 	const KIT_SCALE = 1.8;
 	const HALF_TURN = Math.PI;
 	const QUARTER_TURN = Math.PI / 2;
 
 	const bounds = gridBounds(island);
-
-	const atlas = useTexture(`/${ATLAS_PATH}`, {
-		transform: (texture) => {
-			texture.flipY = false;
-			return texture;
-		}
-	});
 
 	const stages = ['1', '2', '3', '4', 'ripe'] as const;
 	const crops = ['radish', 'carrot', 'pumpkin'] as const;
@@ -98,8 +91,15 @@
 <Lights />
 <Island grid={island} />
 
-{#if $atlas}
-	{#each placements as placement, index (index)}
-		<PreviewModel atlas={$atlas} {...placement} />
-	{/each}
-{/if}
+<Atlas />
+
+{#each placements as placement, index (index)}
+	<T.Group
+		position.x={placement.x}
+		position.z={placement.z}
+		rotation.y={placement.turn ?? 0}
+		scale={placement.scale}
+	>
+		<ModelMesh id={placement.id} castShadow receiveShadow />
+	</T.Group>
+{/each}

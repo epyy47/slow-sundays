@@ -125,6 +125,44 @@ function normalise(vector: Vec3): Vec3 {
 	return length === 0 ? [0, 1, 0] : [vector[0] / length, vector[1] / length, vector[2] / length];
 }
 
+// --- Inflate ---
+
+function placeKey(position: Vec3): string {
+	return position.map((value) => value.toFixed(5)).join(',');
+}
+
+export function inflate(mesh: ObjMesh, amount: number): ObjMesh {
+	if (amount === 0) return mesh;
+	const sums = new Map<string, Vec3>();
+	for (const group of mesh.groups) {
+		for (let i = 0; i < group.corners.length; i += 3) {
+			const [a, b, c] = [0, 1, 2].map(
+				(offset) => mesh.positions[group.corners[i + offset].position]
+			);
+			const normal = faceNormal(a, b, c);
+			for (const position of [a, b, c]) {
+				const key = placeKey(position);
+				const sum = sums.get(key) ?? [0, 0, 0];
+				sum[0] += normal[0];
+				sum[1] += normal[1];
+				sum[2] += normal[2];
+				sums.set(key, sum);
+			}
+		}
+	}
+	const positions = mesh.positions.map((position): Vec3 => {
+		const sum = sums.get(placeKey(position));
+		if (sum === undefined) return position;
+		const normal = normalise(sum);
+		return [
+			position[0] + normal[0] * amount,
+			position[1] + normal[1] * amount,
+			position[2] + normal[2] * amount
+		];
+	});
+	return { ...mesh, positions };
+}
+
 export function smoothGeometry(mesh: ObjMesh): Geometry[] {
 	const sums: Vec3[] = mesh.positions.map(() => [0, 0, 0]);
 	const kept = mesh.groups.map((group) => {

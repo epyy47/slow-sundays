@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMtl, parseObj, smoothGeometry } from './obj.ts';
+import { inflate, parseMtl, parseObj, smoothGeometry } from './obj.ts';
 
 describe('parseMtl', () => {
 	it('reads the diffuse colour of each material', () => {
@@ -166,5 +166,39 @@ describe('smoothGeometry', () => {
 		const [geometry] = smoothGeometry(parseObj(obj));
 		expect(geometry.indices).toHaveLength(3);
 		expect(geometry.positions).toHaveLength(9);
+	});
+});
+
+describe('inflate', () => {
+	const tetrahedron = [
+		'v 1 1 1',
+		'v -1 -1 1',
+		'v -1 1 -1',
+		'v 1 -1 -1',
+		'f 1 2 4',
+		'f 1 4 3',
+		'f 1 3 2',
+		'f 2 3 4'
+	].join('\n');
+
+	it('moves each vertex of a closed solid outwards by the amount', () => {
+		const mesh = parseObj(tetrahedron);
+		const grown = inflate(mesh, 0.5);
+		const before = Math.hypot(...mesh.positions[0]);
+		for (const position of grown.positions) {
+			expect(Math.hypot(...position)).toBeCloseTo(before + 0.5, 5);
+		}
+		expect(grown.groups).toEqual(mesh.groups);
+	});
+
+	it('moves duplicate vertices at the same place together', () => {
+		const mesh = parseObj(`${tetrahedron}\nv 1 1 1\nf 5 2 4`);
+		const grown = inflate(mesh, 0.5);
+		expect(grown.positions[4]).toEqual(grown.positions[0]);
+	});
+
+	it('leaves the mesh as it is for an amount of 0', () => {
+		const mesh = parseObj(tetrahedron);
+		expect(inflate(mesh, 0).positions).toEqual(mesh.positions);
 	});
 });

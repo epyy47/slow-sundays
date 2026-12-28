@@ -1,14 +1,25 @@
 <script lang="ts">
 	import { T } from '@threlte/core';
 	import { RoundedBoxGeometry } from '@threlte/extras';
-	import { Color, Matrix4, type InstancedMesh } from 'three';
+	import { Color, Euler, Matrix4, Quaternion, Vector3, type InstancedMesh } from 'three';
+	import { pathStones } from '#lib/content/dressing.ts';
 	import type { GridDefinition } from '#lib/content/island.ts';
 	import { tileToWorld } from '#lib/core/grid.ts';
 	import { palette } from './palette.ts';
+	import Water from './Water.svelte';
 
 	let { grid }: { grid: GridDefinition } = $props();
 
 	const TILE_HEIGHT = 0.1;
+	const CHECKER_CONTRAST = 0.28;
+	const SHORE_WIDTH = 3;
+
+	// --- Path ---
+	const STONE_WIDTH = 0.62;
+	const STONE_HEIGHT = 0.08;
+	const STONE_DEPTH = 0.44;
+	const STONE_RADIUS = 0.04;
+	const STONE_Y = 0.005;
 
 	const width = $derived(grid.columns * grid.tileSize);
 	const depth = $derived(grid.rows * grid.tileSize);
@@ -17,7 +28,7 @@
 	function placeTiles(mesh: InstancedMesh) {
 		const matrix = new Matrix4();
 		const light = new Color(palette.grassLight);
-		const dark = new Color(palette.grassDark);
+		const dark = light.clone().lerp(new Color(palette.grassDark), CHECKER_CONTRAST);
 
 		for (let row = 0; row < grid.rows; row++) {
 			for (let column = 0; column < grid.columns; column++) {
@@ -32,6 +43,25 @@
 		if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 		mesh.computeBoundingSphere();
 	}
+
+	function placeStones(mesh: InstancedMesh) {
+		const matrix = new Matrix4();
+		const position = new Vector3();
+		const quaternion = new Quaternion();
+		const euler = new Euler();
+		const scale = new Vector3();
+
+		pathStones.forEach((stone, index) => {
+			const { x, z } = tileToWorld(grid, stone);
+			position.set(x, STONE_Y, z);
+			quaternion.setFromEuler(euler.set(0, stone.turn, 0));
+			scale.set(stone.scale * grid.tileSize, 1, stone.scale * grid.tileSize);
+			mesh.setMatrixAt(index, matrix.compose(position, quaternion, scale));
+		});
+
+		mesh.instanceMatrix.needsUpdate = true;
+		mesh.computeBoundingSphere();
+	}
 </script>
 
 <!-- Grass tiles -->
@@ -39,6 +69,18 @@
 	<T.InstancedMesh args={[undefined, undefined, tileCount]} receiveShadow oncreate={placeTiles}>
 		<T.BoxGeometry args={[grid.tileSize, TILE_HEIGHT, grid.tileSize]} />
 		<T.MeshLambertMaterial />
+	</T.InstancedMesh>
+{/key}
+
+<!-- Path -->
+{#key tileCount}
+	<T.InstancedMesh
+		args={[undefined, undefined, pathStones.length]}
+		receiveShadow
+		oncreate={placeStones}
+	>
+		<RoundedBoxGeometry args={[STONE_WIDTH, STONE_HEIGHT, STONE_DEPTH]} radius={STONE_RADIUS} />
+		<T.MeshLambertMaterial color={palette.path} />
 	</T.InstancedMesh>
 {/key}
 
@@ -50,12 +92,9 @@
 
 <!-- Sand -->
 <T.Mesh position.y={-1.15} receiveShadow>
-	<RoundedBoxGeometry args={[width + 3, 0.6, depth + 3]} radius={0.3} />
+	<RoundedBoxGeometry args={[width + SHORE_WIDTH, 0.6, depth + SHORE_WIDTH]} radius={0.3} />
 	<T.MeshLambertMaterial color={palette.sand} />
 </T.Mesh>
 
 <!-- Water -->
-<T.Mesh position.y={-1.1} rotation.x={-Math.PI / 2}>
-	<T.CircleGeometry args={[200, 48]} />
-	<T.MeshBasicMaterial color={palette.water} />
-</T.Mesh>
+<Water width={width + SHORE_WIDTH} depth={depth + SHORE_WIDTH} />

@@ -16,13 +16,15 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import { format, resolveConfig } from 'prettier';
 import sharp from 'sharp';
 import { BUDGETS, checkBudgets } from './budgets.ts';
-import { DEFAULT_MATERIAL, parseMtl, parseObj, smoothGeometry } from './obj.ts';
+import { inflate, parseObj, smoothGeometry } from './obj.ts';
+import { swatchUv, validateSwatches, type SwatchTable } from './swatches.ts';
 
 // --- Paths ---
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SOURCE_DIR = resolve(ROOT, 'tools/assets/source');
 const SOURCES_FILE = resolve(ROOT, 'tools/assets/sources.json');
+const SWATCHES_FILE = resolve(ROOT, 'tools/assets/swatches.json');
 const STATIC_DIR = resolve(ROOT, 'static');
 const ASSETS_DIR = resolve(STATIC_DIR, 'assets');
 const MODELS_DIR = resolve(ASSETS_DIR, 'models');
@@ -32,6 +34,8 @@ const MANIFEST_FILE = resolve(ROOT, 'src/lib/assets/manifest.ts');
 
 const ATLAS_SOURCE = 'kaykit-medieval-hexagon/hexagons_medieval.png';
 const ATLAS_URI = 'hexagons_medieval.png';
+const ATLAS_MATERIAL = 'atlas';
+const OBJ_INFLATE = 0.022;
 const ATLAS_OUTPUT = 'assets/textures/atlas.webp';
 const TEXTURE_MAX_SIZE = 1024;
 
@@ -101,26 +105,31 @@ async function loadSources(): Promise<Source[]> {
 
 // --- Readers ---
 
-async function readObj(file: string): Promise<Document> {
-	const mesh = parseObj(await readFile(file, 'utf8'));
-	const materials = parseMtl(await readFile(file.replace(/\.obj$/, '.mtl'), 'utf8'));
+async function loadSwatches(): Promise<SwatchTable> {
+	return validateSwatches(JSON.parse(await readFile(SWATCHES_FILE, 'utf8')));
+}
+
+async function readObj(file: string, id: string, swatches: SwatchTable): Promise<Document> {
+	const mesh = inflate(parseObj(await readFile(file, 'utf8')), OBJ_INFLATE);
 
 	const document = new Document();
 	const buffer = document.createBuffer();
 	const gltfMesh = document.createMesh();
+	const material = document
+		.createMaterial(ATLAS_MATERIAL)
+		.setMetallicFactor(0)
+		.setRoughnessFactor(1)
+		.setDoubleSided(true);
 	for (const geometry of smoothGeometry(mesh)) {
 		if (geometry.indices.length === 0) continue;
-		const definition = materials[geometry.material];
-		if (!definition && geometry.material !== DEFAULT_MATERIAL) {
-			throw new Error(`${file}: material ${geometry.material} is not in the MTL file`);
+		const [u, v] = swatchUv(swatches, id, geometry.material);
+		const count = geometry.positions.length / 3;
+		const uvs = new Float32Array(count * 2);
+		for (let i = 0; i < count; i += 1) {
+			uvs[i * 2] = u;
+			uvs[i * 2 + 1] = v;
 		}
-		const [r, g, b] = definition?.diffuse ?? [1, 1, 1];
-		const material = document
-			.createMaterial(geometry.material)
-			.setBaseColorFactor([r, g, b, 1])
-			.setMetallicFactor(0)
-			.setRoughnessFactor(1)
-			.setDoubleSided(true);
+		const texcoord = document.createAccessor().setType('VEC2').setArray(uvs).setBuffer(buffer);
 		const position = document
 			.createAccessor()
 			.setType('VEC3')
@@ -141,6 +150,7 @@ async function readObj(file: string): Promise<Document> {
 				.createPrimitive()
 				.setAttribute('POSITION', position)
 				.setAttribute('NORMAL', normal)
+				.setAttribute('TEXCOORD_0', texcoord)
 				.setIndices(indices)
 				.setMaterial(material)
 		);
@@ -215,11 +225,12 @@ async function directoryBytes(directory: string): Promise<number> {
 
 // --- Model ---
 
-async function buildModel(io: NodeIO, source: Source): Promise<Built> {
+async function buildModel(io: NodeIO, source: Source, swatches: SwatchTable): Promise<Built> {
 	const input = resolve(SOURCE_DIR, source.pack, source.source);
-	const document = source.source.endsWith('.obj') ? await readObj(input) : await io.read(input);
+	const recoloured = source.source.endsWith('.obj');
+	const document = recoloured ? await readObj(input, source.id, swatches) : await io.read(input);
 	document.setLogger(new Logger(Logger.Verbosity.WARN));
-	const usesAtlas = detachAtlas(document);
+	const usesAtlas = detachAtlas(document) || recoloured;
 
 	await document.transform(
 		dedup(),
@@ -310,6 +321,7 @@ function printReport(built: Built[], totalBytes: number): void {
 
 async function main(): Promise<void> {
 	const sources = await loadSources();
+	const swatches = await loadSwatches();
 	await MeshoptEncoder.ready;
 	const io = new NodeIO()
 		.registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
@@ -318,7 +330,7 @@ async function main(): Promise<void> {
 	await rm(MODELS_DIR, { recursive: true, force: true });
 	const built: Built[] = [];
 	for (const source of sources) {
-		built.push(await buildModel(io, source));
+		built.push(await buildModel(io, source, swatches));
 	}
 	if (built.some((model) => model.usesAtlas)) await writeAtlas();
 	await writeManifest(built);

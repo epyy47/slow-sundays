@@ -2,15 +2,9 @@
 	import { onDestroy } from 'svelte';
 	import { T, useTask } from '@threlte/core';
 	import { HTML, type IntersectionEvent } from '@threlte/extras';
-	import {
-		BoxGeometry,
-		ConeGeometry,
-		MeshBasicMaterial,
-		MeshLambertMaterial,
-		OctahedronGeometry,
-		SphereGeometry
-	} from 'three';
-	import { cropColours } from '#lib/content/cropColours.ts';
+	import { BoxGeometry, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry } from 'three';
+	import { models, type ModelId } from '#lib/assets/manifest.ts';
+	import { cropModels } from '#lib/content/cropModels.ts';
 	import { crops } from '#lib/content/crops.ts';
 	import { island } from '#lib/content/island.ts';
 	import { plots } from '#lib/content/plots.ts';
@@ -18,14 +12,16 @@
 	import { plotStatus, type PlotStatus } from '#lib/core/plots.ts';
 	import { messages } from '#lib/messages/en.ts';
 	import { session } from '#lib/session/session.svelte.ts';
+	import BlobShadow from './BlobShadow.svelte';
+	import ModelMesh from './ModelMesh.svelte';
 	import { palette } from './palette.ts';
 
 	const SOIL_HEIGHT = 0.06;
 	const HIT_HEIGHT = 0.5;
-	const SPROUT_HEIGHT = 0.4;
-	const SPROUT_MIN_SCALE = 0.35;
-	const CROP_RADIUS = 0.2;
-	const MARKER_Y = 0.85;
+	const SHADOW_MIN = 0.12;
+	const SHADOW_MAX = 0.42;
+	const SHADOW_SPREAD = 0.7;
+	const MARKER_GAP = 0.2;
 	const BOB_HEIGHT = 0.06;
 	const BOB_SPEED = 3;
 	const LABEL_Y = 0.8;
@@ -38,37 +34,38 @@
 	// --- Shared geometries ---
 	const soilGeometry = new BoxGeometry(0.86, SOIL_HEIGHT, 0.86);
 	const hitGeometry = new BoxGeometry(1, HIT_HEIGHT, 1);
-	const sproutGeometry = new ConeGeometry(0.14, SPROUT_HEIGHT, 6);
-	const cropGeometry = new SphereGeometry(CROP_RADIUS, 10, 8);
-	const tuftGeometry = new ConeGeometry(0.08, 0.16, 5);
 	const markerGeometry = new OctahedronGeometry(0.09);
-	const geometries = [
-		soilGeometry,
-		hitGeometry,
-		sproutGeometry,
-		cropGeometry,
-		tuftGeometry,
-		markerGeometry
-	];
+	const geometries = [soilGeometry, hitGeometry, markerGeometry];
 
 	// --- Shared materials ---
 	const soilMaterial = new MeshLambertMaterial({ color: palette.tilled });
 	const hitMaterial = new MeshBasicMaterial();
-	const sproutMaterial = new MeshLambertMaterial({ color: palette.sprout });
 	const markerMaterial = new MeshLambertMaterial({ color: palette.marker });
-	const cropMaterials = new Map(
-		Object.entries(cropColours).map(([cropId, color]) => [
-			cropId,
-			new MeshLambertMaterial({ color })
-		])
-	);
-	const materials = [
-		soilMaterial,
-		hitMaterial,
-		sproutMaterial,
-		markerMaterial,
-		...cropMaterials.values()
-	];
+	const materials = [soilMaterial, hitMaterial, markerMaterial];
+
+	// --- Ready marker height ---
+	function markerY(model: ModelId, scale: number): number {
+		return SOIL_HEIGHT + models[model].bounds.max[1] * scale + MARKER_GAP;
+	}
+
+	// --- Crop shadows ---
+	function shadowRadius(model: ModelId, scale: number): number {
+		const { min, max } = models[model].bounds;
+		const reach = Math.max(-min[0], max[0], -min[2], max[2]) * scale * SHADOW_SPREAD;
+		return Math.min(SHADOW_MAX, Math.max(SHADOW_MIN, reach));
+	}
+
+	// --- Crop models ---
+	function cropModel(cropId: string | undefined, status: PlotStatus): ModelId | null {
+		const entry = cropId === undefined ? undefined : cropModels[cropId];
+		if (entry === undefined || status.status === 'empty') return null;
+		if (status.status === 'ready') return entry.ready as ModelId;
+		const step = Math.min(
+			entry.growing.length - 1,
+			Math.floor(status.progress * entry.growing.length)
+		);
+		return entry.growing[step] as ModelId;
+	}
 
 	// --- Plot views ---
 	const views = $derived(
@@ -79,7 +76,9 @@
 			return {
 				id: definition.id,
 				position: tileToWorld(island, definition.tile),
-				cropId: plot?.cropId,
+				model: cropModel(plot?.cropId, status),
+				scale: cropModels[plot?.cropId ?? '']?.scale ?? 1,
+				lift: cropModels[plot?.cropId ?? '']?.lift ?? 0,
 				...status
 			};
 		})
@@ -150,48 +149,25 @@
 			dispose={false}
 		/>
 
-		{#if view.status === 'growing'}
-			<!-- Sprout -->
-			<T.Group
-				position.y={SOIL_HEIGHT}
-				scale={SPROUT_MIN_SCALE + (1 - SPROUT_MIN_SCALE) * view.progress}
-			>
-				<T.Mesh
-					geometry={sproutGeometry}
-					material={sproutMaterial}
-					position.y={SPROUT_HEIGHT / 2}
-					castShadow
-					dispose={false}
-				/>
+		{#if view.model !== null}
+			<!-- Crop -->
+			<BlobShadow radius={shadowRadius(view.model, view.scale)} y={SOIL_HEIGHT} />
+			<T.Group position.y={SOIL_HEIGHT + view.lift} scale={view.scale}>
+				<ModelMesh id={view.model} />
 			</T.Group>
+		{/if}
 
-			{#if labelPlotId === view.id}
-				<!-- Remaining time label -->
-				<HTML position.y={LABEL_Y} center style="pointer-events: none">
-					<div class="label">{messages.duration(view.remainingMs)}</div>
-				</HTML>
-			{/if}
-		{:else if view.status === 'ready'}
-			<!-- Ripe crop -->
-			<T.Mesh
-				geometry={cropGeometry}
-				material={cropMaterials.get(view.cropId ?? '') ?? sproutMaterial}
-				position.y={SOIL_HEIGHT + CROP_RADIUS * 0.8}
-				castShadow
-				dispose={false}
-			/>
-			<T.Mesh
-				geometry={tuftGeometry}
-				material={sproutMaterial}
-				position.y={SOIL_HEIGHT + CROP_RADIUS * 1.8 + 0.06}
-				dispose={false}
-			/>
-
+		{#if view.status === 'growing' && labelPlotId === view.id}
+			<!-- Remaining time label -->
+			<HTML position.y={LABEL_Y} center style="pointer-events: none">
+				<div class="label">{messages.duration(view.remainingMs)}</div>
+			</HTML>
+		{:else if view.status === 'ready' && view.model !== null}
 			<!-- Ready marker -->
 			<T.Mesh
 				geometry={markerGeometry}
 				material={markerMaterial}
-				position.y={MARKER_Y + bob}
+				position.y={markerY(view.model, view.scale) + bob}
 				dispose={false}
 			/>
 		{/if}
