@@ -10,4 +10,3 @@
 ## Tools
 
 - **Svelte MCP.** For Svelte work, use the `mcp__svelte__*` tools (`list-sections`, `get-documentation`, `svelte-autofixer`). Ignore the failed `plugin:svelte:svelte` server. `npx` fails in this repo because of `devEngines`, so the CLI form is `pnpm dlx @sveltejs/mcp`.
-- **Image generation.** Use Codex (the `codex` CLI) for every image generation task. Do not draw or generate images another way. Each image goes through `tools/assets/` before it enters `static/assets/`.
