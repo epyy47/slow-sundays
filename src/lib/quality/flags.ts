@@ -19,7 +19,7 @@ export function parseFlags(search: string): QualityFlags {
 	const params = new URLSearchParams(search);
 	const tier = params.get('tier');
 	return {
-		debug: params.has('debug') || params.has('fps'),
+		debug: params.has('debug') || params.has('fps') || params.has('load'),
 		tier: isTier(tier) ? tier : null,
 		load: parseLoad(params.get('load'))
 	};

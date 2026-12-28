@@ -25,6 +25,12 @@ describe('parseFlags', () => {
 		expect(parseFlags('?load=9999').load).toBe(64);
 	});
 
+	it('shows the overlay when a load flag is given', () => {
+		expect(parseFlags('?load=auto').debug).toBe(true);
+		expect(parseFlags('?load=4').debug).toBe(true);
+		expect(parseFlags('?tier=low').debug).toBe(false);
+	});
+
 	it('reads the auto load search', () => {
 		expect(parseFlags('?debug&tier=medium&load=auto')).toEqual({
 			debug: true,

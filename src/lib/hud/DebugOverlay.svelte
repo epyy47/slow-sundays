@@ -19,7 +19,7 @@
 			if (typeof entry.encodedBodySize !== 'number') return null;
 			bytes += entry.encodedBodySize;
 		}
-		return bytes / BYTES_PER_MB;
+		return bytes > 0 ? bytes / BYTES_PER_MB : null;
 	}
 
 	onMount(() => {
