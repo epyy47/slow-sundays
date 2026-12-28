@@ -23,3 +23,11 @@ pnpm-lock.yaml  -diff  merge=binary  linguist-generated
 *.woff2 binary
 *.ttf   binary
 *.otf   binary
+*.glb   binary
+*.gltf  binary
+*.bin   binary
+*.ogg   binary
+*.webm  binary
+*.m4a   binary
+*.mp3   binary
+*.wav   binary
