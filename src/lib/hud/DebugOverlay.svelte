@@ -16,8 +16,8 @@
 		] as PerformanceResourceTiming[];
 		let bytes = 0;
 		for (const entry of entries) {
-			if (typeof entry.transferSize !== 'number') return null;
-			bytes += entry.transferSize;
+			if (typeof entry.encodedBodySize !== 'number') return null;
+			bytes += entry.encodedBodySize;
 		}
 		return bytes / BYTES_PER_MB;
 	}
