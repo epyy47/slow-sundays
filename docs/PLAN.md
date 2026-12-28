@@ -196,6 +196,20 @@ Checks at the start of slice 3a:
 - Confirm that Ultimate Crops has a radish, a carrot and a pumpkin, and that the conversion works with no Blender.
 - Confirm how Safari on the test phones paces and times frames, before the overlay is built.
 
+Slice 3a phone check, 2026-12-28, on the Stage 2 scene (the new models are not in the scene yet):
+
+| Reading | Value |
+| --- | --- |
+| Frame rate | 60 fps at a 60 Hz display rate, in Safari |
+| CPU work in each frame | 1.2 ms |
+| Draw calls and triangles | 38 and 7,204 |
+| Shadow maps | 1 at 1024 on the medium tier, none on the low tier |
+| Highest multiplier held | 47 times, with the phone at rest and no tour |
+| Initial download | 0.3 MB in Chrome. Safari showed no figure. |
+| GPU time | Not available in Safari on iOS |
+
+These readings are a baseline. The exit proof is repeated at the end of the stage, on the finished scene and with the tour.
+
 ### Stage 4: Progression
 
 - Scope: bond unlocks for zones and crops, a second pet, the story moments, and the first-day tutorial.
