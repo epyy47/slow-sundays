@@ -39,6 +39,7 @@
 	let last: number | null = null;
 	let frameStart = 0;
 	let renderedLast = false;
+	let lateLast = false;
 	let renderPending = false;
 	let calibrationFrames = 0;
 	let statsAt = 0;
@@ -88,7 +89,7 @@
 	});
 
 	$effect(() => {
-		if (!loadActive) return;
+		if (!loadActive && quality.tourPhase === 'off') return;
 		const before = renderMode.current;
 		renderMode.set('always');
 		return () => renderMode.set(before);
@@ -136,6 +137,8 @@
 				const intervalMs = delta < DELTA_CLAMP_S ? delta * 1000 : now - last;
 				if (intervalMs <= MAX_INTERVAL_MS) intervals.push(intervalMs);
 				quality.frame(intervalMs, renderedLast);
+				const display = quality.displayIntervalMs;
+				lateLast = renderedLast && display !== null && isLate(intervalMs, display);
 				if (loadActive && renderedLast && intervalMs <= MAX_INTERVAL_MS) measureLoad(intervalMs);
 			}
 			last = now;
@@ -199,6 +202,7 @@
 			renderedLast = true;
 			const now = performance.now();
 			cpu.push(now - frameStart);
+			if (quality.tourPhase === 'running') quality.tourFrame(lateLast, now - frameStart);
 			if (quality.debug) report(now);
 		},
 		{ stage: renderStage, autoInvalidate: false }

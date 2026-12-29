@@ -23,12 +23,13 @@
 	let petOpen = $state(false);
 
 	onMount(() => {
-		quality.configure(parseFlags(window.location.search));
+		const flags = parseFlags(window.location.search);
+		quality.configure(flags);
 		const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
 		const onmotion = () => quality.setReducedMotion(reducedMotion.matches);
 		onmotion();
 		reducedMotion.addEventListener('change', onmotion);
-		const stop = session.start();
+		const stop = session.start({ sandbox: flags.tour });
 		return () => {
 			reducedMotion.removeEventListener('change', onmotion);
 			stop();

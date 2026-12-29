@@ -6,6 +6,7 @@ export interface QualityFlags {
 	debug: boolean;
 	tier: Tier | null;
 	load: number | 'auto';
+	tour: boolean;
 }
 
 function parseLoad(value: string | null): number | 'auto' {
@@ -19,8 +20,9 @@ export function parseFlags(search: string): QualityFlags {
 	const params = new URLSearchParams(search);
 	const tier = params.get('tier');
 	return {
-		debug: params.has('debug') || params.has('fps') || params.has('load'),
+		debug: params.has('debug') || params.has('fps') || params.has('load') || params.has('tour'),
 		tier: isTier(tier) ? tier : null,
-		load: parseLoad(params.get('load'))
+		load: parseLoad(params.get('load')),
+		tour: params.has('tour')
 	};
 }

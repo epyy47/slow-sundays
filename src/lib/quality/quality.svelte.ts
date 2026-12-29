@@ -2,6 +2,9 @@ import { TierController } from './controller.ts';
 import type { QualityFlags } from './flags.ts';
 import { ambientDensity, motionProfile } from './motion.ts';
 import { DEFAULT_TIER, tierSettings, type Tier } from './tiers.ts';
+import { TourRecord, type TourResult } from './tour.ts';
+
+export type TourPhase = 'off' | 'waiting' | 'running' | 'done';
 
 export interface DebugStats {
 	fps: number;
@@ -35,6 +38,7 @@ const EMPTY_STATS: DebugStats = {
 
 class Quality {
 	#controller = new TierController();
+	#record = new TourRecord();
 
 	tier = $state<Tier>(DEFAULT_TIER);
 	forced = $state(false);
@@ -42,6 +46,8 @@ class Quality {
 	debug = $state(false);
 	load = $state<number | 'auto'>(1);
 	stats = $state.raw<DebugStats>(EMPTY_STATS);
+	tourPhase = $state<TourPhase>('off');
+	tourResult = $state.raw<TourResult | null>(null);
 
 	settings = $derived(tierSettings[this.tier]);
 	motion = $derived(motionProfile(this.reducedMotion));
@@ -54,6 +60,7 @@ class Quality {
 	configure(flags: QualityFlags): void {
 		this.debug = flags.debug;
 		this.load = flags.load;
+		this.tourPhase = flags.tour ? 'waiting' : 'off';
 		this.#controller.force(flags.tier ?? (flags.load === 'auto' ? DEFAULT_TIER : null));
 		this.#sync();
 	}
@@ -73,6 +80,22 @@ class Quality {
 
 	report(stats: DebugStats): void {
 		this.stats = stats;
+	}
+
+	// --- Tour ---
+	beginTour(): void {
+		this.#record.reset();
+		this.tourResult = null;
+		this.tourPhase = 'running';
+	}
+
+	tourFrame(late: boolean, cpuMs: number): void {
+		this.#record.push(late, cpuMs);
+	}
+
+	endTour(): void {
+		this.tourResult = this.#record.result;
+		this.tourPhase = 'done';
 	}
 
 	#sync(): void {

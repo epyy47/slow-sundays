@@ -26,7 +26,7 @@ Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. 
 | 16 | Visual style | Soft stylised materials, one sun with one shadow map, a warm ambient light, blob shadows, no heavy post-processing, WebGL 2. |
 | 17 | 2D art | Codex image generation makes the style sheet and the illustrated icons. Hand-written SVG and CSS make the HUD chrome and the glyphs. Each image goes through the asset pipeline. |
 | 18 | HUD | A Svelte DOM overlay above the canvas. Only small markers live in the 3D scene. |
-| 19 | Audio | The audio manager and a small sound set come with Stage 1. Music and ambience come in Stage 3. |
+| 19 | Audio | The audio manager and a small sound set come with Stage 1. Music, ambience and recorded sounds are a later option. |
 | 20 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a manual phone check. |
 | 21 | Deployment | Vercel, with a preview link for each push. Home screen installation comes in Stage 1, because Safari can delete site data after 7 days of Safari use without a visit to the game. The offline cache comes in Stage 6. |
 | 22 | Story | A quiet farm that takes in stray pets. Short moments with little text mark each bond level. |
@@ -72,10 +72,11 @@ The look uses round chunky shapes, bright colours and soft light. All characters
 | `src/lib/content/` | Definitions for crops, items, pets, zones and bond levels as data | Nothing |
 | `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | `core` |
 | `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves, plays sounds | `core`, `content`, `save`, `audio` |
-| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session`, `quality`, `assets` |
+| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session`, `quality`, `assets`, `effects` |
 | `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session`, `quality`, `assets` |
 | `src/lib/quality/` | The quality tier controller and the reduce-motion flag | Nothing |
 | `src/lib/assets/` | The asset manifest and the preloader | `content` |
+| `src/lib/effects/` | The particle recipes, the pool bookkeeping and the feedback map | `core`, `content`, `assets` |
 | `src/lib/audio/` | The audio manager | `content` |
 | `src/lib/messages/` | The English strings | Nothing |
 | `tools/assets/` | The asset pipeline scripts | Not applicable |
@@ -121,7 +122,7 @@ Each stage ends with a build on the Vercel preview link and a check on a real ph
 Limits that later stages take over:
 
 - Seeds are free, a harvest gives one crop, and a new game starts with 0 coins. Stage 2 sets the economy when the shop arrives.
-- The models are placeholders, and the sounds are synthesised tones defined in `src/lib/content/sounds.ts`. Stage 3 replaces both.
+- The models are placeholders, and the sounds are synthesised tones defined in `src/lib/content/sounds.ts`. Stage 3 replaces the models. The tones stay until the audio option under Later options.
 - The sound setting is in `localStorage`, not in the save. No settings screen exists.
 - A device clock set forward 24 hours and then back gives free progress. Stage 7 solves this with server time.
 - The installed game needs a network. Stage 6 adds the offline cache.
@@ -137,14 +138,15 @@ Limits that later stages take over:
 
 - Seeds stay free, a harvest gives one crop, and a new game starts with 0 coins. The shop prices set the pace. The prices, bond values and cooldowns in `src/lib/content/items.ts` and `src/lib/content/pets.ts` are first values for tuning.
 - The stroke is a tap on the cat, not a rub gesture. Stage 3 reviews the gesture with the final model.
-- The cat and the shop are placeholder models, and the new sounds are synthesised tones. Stage 3 replaces both.
+- The cat and the shop are placeholder models, and the new sounds are synthesised tones. Stage 3 replaces the models. The tones stay until the audio option under Later options.
 - The walk, sit and sleep behaviour of the cat is in the view only and is not saved. The cat starts at its home tile on each load.
 - The bond level is display only. Stage 4 adds the unlocks.
 
-### Stage 3: Look and feel (next)
+### Stage 3: Look and feel (complete)
 
-- Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, music, ambience, and quality tiers.
+- Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, and quality tiers.
 - Exit condition: the game holds the performance budgets with final art on a mid-range phone.
+- Result: the owner closed the stage on 2026-12-29 with no exit proof run on a phone. The exit proof below is not recorded as passed. The only tour reading is from a desktop browser, at the end of this section.
 
 Slices, one PR each, in this order. Each slice ends with a phone check. The owner approves the cat and the crops in the game scene before slice 3b closes, because the style sheet shows more detail than the 3D models have.
 
@@ -153,7 +155,7 @@ Slices, one PR each, in this order. Each slice ends with a phone check. The owne
 | 3a | The style sheet, the asset pipeline, the quality tiers, and the debug overlay |
 | 3b | The models and the shared material set |
 | 3c | The HUD art and the effects |
-| 3d | The music, the ambience and the recorded sounds |
+| 3d | Dropped by the owner on 2026-12-29. The music, the ambience and the recorded sounds move to Later options. |
 
 Decisions:
 
@@ -173,13 +175,13 @@ Decisions:
 | 12 | HUD | All colours, radii and shadows move to one set of CSS tokens from the style sheet. One self-hosted subset display font is for headings and numbers. Codex icons replace the dots for the crops, the shop items, the cat and the coin. SVG glyphs are for mute and close. The layout and the component structure stay. |
 | 13 | Effects | Feedback on each action: plant, harvest, sell, feed, toy, stroke, and a ripe crop. Ambient life: water shimmer, sway, and a few petals or butterflies. All particles come from one pooled instanced system. Ambient motion is full on high, reduced on medium and off on low. |
 | 14 | Reduce motion | The game obeys the system setting. Ambient motion goes off, particles become a short fade, HUD transitions become quick fades, and the camera does not ease. There is no toggle in the game. |
-| 15 | Audio source | Curated CC0 libraries for the effects, the ambience loops and 1 or 2 music loops. The owner picks from a shortlist with licence links. The output is Opus with an AAC fallback, with normalised loudness. |
-| 16 | Audio controls | The mute button opens a popover with two toggles: Music, and Sounds. The setting stays in `localStorage`. The audio starts after the first tap, pauses when the tab is hidden, and loads outside the initial download. |
+| 15 | Audio source | Deferred with slice 3d. Curated CC0 libraries for the effects, the ambience loops and 1 or 2 music loops. The owner picks from a shortlist with licence links. The output is Opus with an AAC fallback, with normalised loudness. |
+| 16 | Audio controls | Deferred with slice 3d. The mute button opens a popover with two toggles: Music, and Sounds. The setting stays in `localStorage`. The audio starts after the first tap, pauses when the tab is hidden, and loads outside the initial download. |
 | 17 | Loading | A DOM splash covers the canvas until all visual assets load and the first frame renders. Then the splash fades out. |
 | 18 | Asset storage | The repo holds only the source files in use, in `tools/assets/source/`, with a manifest of pack, URL, licence and output path, the processed outputs, and a CREDITS file. `.gitattributes` marks the model and audio files as binary. There is no Git LFS. |
 | 19 | Layers | `quality` and `assets` are new layers. The model, icon and sound file names for each id are data in `content`. The tokens are one CSS file, and `palette.ts` comes from the same source. |
 | 20 | Dependencies | `@gltf-transform` as a dev dependency, and one font file. The Meshopt decoder comes with three. |
-| 21 | Testing | TDD for the tier controller, the audio settings store, the particle pool bookkeeping and the manifest checks. A test confirms that each content id has a model or an icon, and a sound. The scene and the HUD get type checks, lint and the phone check. `core` and the save format do not change, so there is no migration. |
+| 21 | Testing | TDD for the tier controller, the audio settings store, the particle pool bookkeeping and the manifest checks. A test confirms that each content id has a model or an icon. The sound check is deferred with slice 3d. The scene and the HUD get type checks, lint and the phone check. `core` and the save format do not change, so there is no migration. |
 | 22 | Test devices | iPhone 13 Pro and iPhone 13 Pro Max. |
 
 Exit proof. The stage passes when all three items hold:
@@ -189,6 +191,10 @@ Exit proof. The stage passes when all three items hold:
 3. The tier controller steps down under artificial load.
 
 The 4 times multiplier is an estimate of the difference between the test phone and a mid-range Android phone. A check on a real mid-range Android phone is still open.
+
+The tour runs with `?tour&tier=medium&load=4`. It uses a practice farm in memory, with a ripe crop on each plot, so it does not read or change the save. The overlay then shows whether the frame rate held, the share of late frames, and the mean and the peak CPU work for each frame. For item 3, `?load=64` with no tier flag gives the artificial load, and the overlay shows the tier step down.
+
+Carried over from slice 3b, parked by the owner on 2026-12-29: the cat rework and its approval in the game scene, the rub-to-stroke gesture, and the 3b phone check. The interim procedural cat stays.
 
 Checks at the start of slice 3a:
 
@@ -210,7 +216,17 @@ Slice 3a phone check, 2026-12-28, on the Stage 2 scene (the new models are not i
 
 These readings are a baseline. The exit proof is repeated at the end of the stage, on the finished scene and with the tour.
 
-### Stage 4: Progression
+Tour reading, 2026-12-29, in a desktop browser on the dev server with `?tour&tier=medium&load=4`. This is not the phone proof.
+
+| Reading | Value |
+| --- | --- |
+| Tour | Held, with 0.1% of frames late |
+| Frame rate | 120 fps at a 120 Hz display rate |
+| CPU work in each frame | 2.4 ms mean and 116.1 ms peak, at 4 passes |
+| Draw calls and triangles | 34 and 28,091 in each pass |
+| Shadow maps | 1 at 1024 on the medium tier |
+
+### Stage 4: Progression (next)
 
 - Scope: bond unlocks for zones and crops, a second pet, the story moments, and the first-day tutorial.
 - Exit condition: a new player gets to the second pet with no help.
@@ -236,6 +252,7 @@ These readings are a baseline. The exit proof is repeated at the end of the stag
 - Crafting chain
 - Mini-games with pets
 - Custom 3D art
+- Music, ambience and recorded sounds, with separate Music and Sounds toggles (Stage 3 decisions 15 and 16)
 - More languages
 - Visits to the farms of friends
 

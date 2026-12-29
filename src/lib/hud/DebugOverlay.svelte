@@ -34,7 +34,7 @@
 
 	const lines = $derived.by(() => {
 		const { stats } = quality;
-		return [
+		const rows = [
 			messages.debug.fps(stats.fps, stats.displayHz),
 			messages.debug.cpu(stats.cpuMs, stats.passes),
 			messages.debug.gpu(stats.gpuTimer ? stats.gpuMs : null),
@@ -45,6 +45,9 @@
 			messages.debug.load(stats.passes, stats.bestPasses, stats.searching),
 			messages.debug.download(downloadMb)
 		];
+		if (quality.tourPhase !== 'off')
+			rows.push(messages.debug.tour(quality.tourPhase, quality.tourResult));
+		return rows;
 	});
 </script>
 
