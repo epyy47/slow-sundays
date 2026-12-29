@@ -3,7 +3,11 @@
 	import type { IntersectionEvent } from '@threlte/extras';
 	import { stallBuilding } from '#lib/content/dressing.ts';
 	import { island } from '#lib/content/island.ts';
+	import { items } from '#lib/content/items.ts';
 	import { tileToWorld } from '#lib/core/grid.ts';
+	import { effectFor } from '#lib/effects/feedback.ts';
+	import { session } from '#lib/session/session.svelte.ts';
+	import { burst } from './particles.ts';
 
 	let { onstall }: { onstall: () => void } = $props();
 
@@ -12,8 +16,18 @@
 	const HIT_HEIGHT = 1;
 	const HIT_DEPTH = 1.3;
 
+	// --- Sell sparkle ---
+	const SPARKLE_Y = 0.75;
+
 	const position = tileToWorld(island, stallBuilding);
 	const size = island.tileSize * stallBuilding.scale;
+
+	$effect(() =>
+		session.onCommand((command) => {
+			if (effectFor(command, items) === 'sell')
+				burst('sell', position.x, SPARKLE_Y * size, position.z);
+		})
+	);
 
 	function tap(event: IntersectionEvent<MouseEvent>) {
 		event.stopPropagation();

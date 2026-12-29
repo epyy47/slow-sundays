@@ -98,14 +98,15 @@
 	let foam = $state.raw<Mesh>();
 	let time = 0;
 
-	const animated = $derived(quality.effectsDensity > 0);
+	const density = $derived(quality.effectsDensity);
+	const animated = $derived(density > 0);
 
 	useTask(
 		(delta) => {
 			time += delta;
 			const wave = 0.5 - 0.5 * Math.cos((time / PULSE_SECONDS) * Math.PI * 2);
-			const shallowScale = 1 + SHALLOW_SWELL * (1 - wave);
-			const foamScale = 1 + FOAM_SWELL * wave;
+			const shallowScale = 1 + SHALLOW_SWELL * density * (1 - wave);
+			const foamScale = 1 + FOAM_SWELL * density * wave;
 			shallow?.scale.set(shallowScale, shallowScale, 1);
 			foam?.scale.set(foamScale, foamScale, 1);
 		},

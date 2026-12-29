@@ -9,6 +9,7 @@
 	import Cat from './Cat.svelte';
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
+	import Particles from './Particles.svelte';
 	import type { Mode } from './cat/poses.ts';
 
 	type View = 'game' | 'near' | 'close' | 'front';
@@ -71,6 +72,7 @@
 {/if}
 <Lights />
 <Island grid={island} />
+<Particles />
 
 {#each cats as pin (pin.mode)}
 	<Cat {pin} />

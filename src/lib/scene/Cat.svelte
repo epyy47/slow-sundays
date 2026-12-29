@@ -2,22 +2,16 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import type { IntersectionEvent } from '@threlte/extras';
-	import {
-		BoxGeometry,
-		DoubleSide,
-		Group,
-		Mesh,
-		MeshBasicMaterial,
-		Shape,
-		ShapeGeometry
-	} from 'three';
-	import { tokens } from '#lib/assets/tokens.ts';
+	import { BoxGeometry, Group, MeshBasicMaterial } from 'three';
 	import { island } from '#lib/content/island.ts';
+	import { items } from '#lib/content/items.ts';
 	import { pets } from '#lib/content/pets.ts';
 	import { plots } from '#lib/content/plots.ts';
 	import { shop } from '#lib/content/shop.ts';
 	import { stall } from '#lib/content/stall.ts';
+	import type { Command } from '#lib/core/commands.ts';
 	import { tileToWorld, type Tile } from '#lib/core/grid.ts';
+	import { effectFor } from '#lib/effects/feedback.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import BlobShadow from './BlobShadow.svelte';
@@ -42,6 +36,7 @@
 		type Triple
 	} from './cat/poses.ts';
 	import { applyPose, buildCatRig } from './cat/rig.ts';
+	import { burst } from './particles.ts';
 
 	interface Pin {
 		mode: Mode;
@@ -67,13 +62,9 @@
 	const HIT_WIDTH = 0.95;
 	const HIT_HEIGHT = 0.8;
 
-	// --- Heart ---
-	const HEART_MS = 1000;
-	const HEART_SIZE = 0.22;
+	// --- Feedback heights ---
 	const HEART_Y = 0.85;
-	const HEART_RISE = 0.35;
-	const HEART_FACING = Math.PI / 4;
-	const HEART_TILT = -Math.PI / 4;
+	const POP_Y = 0.45;
 
 	const cat = pets[0];
 	const size = island.tileSize;
@@ -91,20 +82,6 @@
 	// --- Hit box ---
 	const hitGeometry = new BoxGeometry(HIT_WIDTH, HIT_HEIGHT, HIT_WIDTH);
 	const hitMaterial = new MeshBasicMaterial();
-
-	// --- Heart parts ---
-	const heartShape = new Shape();
-	heartShape.moveTo(0, -0.5);
-	heartShape.bezierCurveTo(-0.9, 0.1, -0.5, 0.75, 0, 0.3);
-	heartShape.bezierCurveTo(0.5, 0.75, 0.9, 0.1, 0, -0.5);
-	const heartGeometry = new ShapeGeometry(heartShape);
-	const heartMaterial = new MeshBasicMaterial({ color: tokens.heart, side: DoubleSide });
-	const heart = new Group();
-	const heartMesh = new Mesh(heartGeometry, heartMaterial);
-	heart.rotation.y = HEART_FACING;
-	heartMesh.rotation.x = HEART_TILT;
-	heart.visible = false;
-	heart.add(heartMesh);
 
 	// --- Roam tiles ---
 	function key(tile: Tile): string {
@@ -155,7 +132,6 @@
 	let walkPhase = 0;
 	let blinkAt = between(BLINK_MIN_SECONDS, BLINK_MAX_SECONDS);
 	let purrProgress: number | null = null;
-	let heartProgress: number | null = null;
 	let ambientShown = true;
 	let stale = true;
 
@@ -215,27 +191,18 @@
 		return blinkOpenness(progress);
 	}
 
-	function showHeart() {
-		heart.visible = heartProgress !== null;
-		if (heartProgress === null) return;
-		heart.position.y = HEART_Y + HEART_RISE * heartProgress;
-		heartMesh.scale.setScalar(HEART_SIZE * (1 - heartProgress * heartProgress));
-	}
-
 	useTask(
 		(delta) => {
 			time += delta;
-			const ambient = quality.motion.ambient;
+			const ambient = quality.effectsDensity > 0;
 			const purring = purrProgress !== null;
-			const hearting = heartProgress !== null;
 			purrProgress = stepProgress(purrProgress, delta, PURR_SECONDS);
-			heartProgress = stepProgress(heartProgress, delta, HEART_MS / 1000);
 			stepRoam(delta);
 			if (mode === 'walk') walkPhase += delta * WALK_CYCLE_SPEED;
 			const blending = stepWeights(weights, mode, delta);
 			const blink = stepBlink();
 			const moving =
-				mode === 'walk' || blending || blink < 1 || purring || hearting || ambient !== ambientShown;
+				mode === 'walk' || blending || blink < 1 || purring || ambient !== ambientShown;
 			if (!moving && !ambient && !stale) return;
 			ambientShown = ambient;
 			stale = false;
@@ -254,32 +221,40 @@
 			turn.rotation.y = heading;
 			shadow.rotation.y = heading;
 			shadow.scale.set(pose.shadow[0] * MODEL_SCALE, 1, pose.shadow[2] * MODEL_SCALE);
-			showHeart();
 			invalidate();
 		},
 		{ autoInvalidate: false }
 	);
 
+	// --- Feedback ---
+	function purr() {
+		purrProgress = 0;
+		burst('stroke', root.position.x, HEART_Y * size, root.position.z);
+	}
+
+	function react(command: Command) {
+		if (command.type !== 'stroke' && command.type !== 'give') return;
+		if (command.petId !== cat.id) return;
+		const effect = effectFor(command, items);
+		if (effect === 'stroke') purr();
+		else if (effect !== null) burst(effect, root.position.x, POP_Y * size, root.position.z);
+	}
+
 	// --- Tap ---
 	function tap(event: IntersectionEvent<MouseEvent>) {
 		event.stopPropagation();
 		if (pinned) {
-			purrProgress = 0;
-			heartProgress = 0;
+			purr();
 			return;
 		}
 		rest('sit');
-		const result = session.send({ type: 'stroke', petId: cat.id });
-		if (result?.ok) {
-			purrProgress = 0;
-			heartProgress = 0;
-		}
+		session.send({ type: 'stroke', petId: cat.id });
 	}
 
 	onMount(() => {
 		if (pin === undefined) {
 			rest('sit');
-			return;
+			return session.onCommand(react);
 		}
 		pinned = true;
 		mode = pin.mode;
@@ -294,8 +269,8 @@
 	onDestroy(() => {
 		clearTimeout(restTimer);
 		catGeometry.dispose();
-		for (const geometry of [hitGeometry, heartGeometry]) geometry.dispose();
-		for (const material of [hitMaterial, heartMaterial]) material.dispose();
+		hitGeometry.dispose();
+		hitMaterial.dispose();
 	});
 </script>
 
@@ -319,7 +294,4 @@
 	<T is={turn} dispose={false}>
 		<T is={rig.model} dispose={false} />
 	</T>
-
-	<!-- Heart -->
-	<T is={heart} dispose={false} />
 </T>
