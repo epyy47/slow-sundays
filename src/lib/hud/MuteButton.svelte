@@ -43,17 +43,17 @@
 		height: 2.75rem;
 		padding: 0;
 		border: 0;
-		border-radius: 50%;
-		background: #fff6e6;
-		color: #4a3524;
-		box-shadow: 0 0.2rem 0.6rem rgb(74 53 36 / 22%);
+		border-radius: var(--radius-round);
+		background: var(--sheet);
+		color: var(--ink);
+		box-shadow: var(--shadow-float);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	button:focus-visible {
-		outline: 0.1875rem solid #4a3524;
+		outline: 0.1875rem solid var(--ink);
 		outline-offset: 0.125rem;
 	}
 

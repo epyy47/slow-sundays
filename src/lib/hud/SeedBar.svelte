@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cropColours } from '#lib/content/cropColours.ts';
 	import { crops } from '#lib/content/crops.ts';
+	import Icon from '#lib/hud/Icon.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 </script>
@@ -13,7 +13,7 @@
 				aria-pressed={session.selectedCropId === crop.id}
 				onclick={() => session.selectCrop(crop.id)}
 			>
-				<span class="dot" style:background={cropColours[crop.id]} aria-hidden="true"></span>
+				<span class="icon"><Icon id={crop.id} size="2rem" /></span>
 				<span class="name">{messages.cropName(crop.id)}</span>
 				<span class="time">{messages.duration(crop.growMs)}</span>
 			</button>
@@ -33,9 +33,9 @@
 		box-sizing: border-box;
 		max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 1rem);
 		padding: 0.3rem;
-		border-radius: 1.4rem;
-		background: #fff6e6;
-		box-shadow: 0 0.25rem 0.9rem rgb(74 53 36 / 25%);
+		border-radius: var(--radius-bar);
+		background: var(--sheet);
+		box-shadow: var(--shadow-bar);
 	}
 
 	button {
@@ -48,9 +48,9 @@
 		min-height: 3rem;
 		padding: 0.3rem 0.7rem;
 		border: 0.125rem solid transparent;
-		border-radius: 1.1rem;
+		border-radius: var(--radius-card);
 		background: transparent;
-		color: #4a3524;
+		color: var(--ink);
 		font:
 			600 0.9375rem/1.2 ui-rounded,
 			'SF Pro Rounded',
@@ -66,21 +66,17 @@
 	}
 
 	button[aria-pressed='true'] {
-		border-color: #4a3524;
-		background: #ffe2a8;
+		border-color: var(--ink);
+		background: var(--selected);
 	}
 
 	button:focus-visible {
-		outline: 0.1875rem solid #4a3524;
+		outline: 0.1875rem solid var(--ink);
 		outline-offset: 0.125rem;
 	}
 
-	.dot {
+	.icon {
 		grid-row: span 2;
-		width: 1.1rem;
-		height: 1.1rem;
-		border-radius: 50%;
-		box-shadow: inset 0 0 0 0.125rem rgb(74 53 36 / 25%);
 	}
 
 	.name {
@@ -88,6 +84,7 @@
 	}
 
 	.time {
+		font-family: var(--font-display);
 		font-size: 0.75rem;
 		font-weight: 500;
 		opacity: 0.75;

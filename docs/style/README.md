@@ -28,6 +28,8 @@ The source of the colours is `tools/assets/tokens.json`. The command `pnpm asset
 | `button` | `#f49904` | HUD button |
 | `buttonShade` | `#d77e07` | HUD button edge |
 | `ink` | `#7e3912` | HUD text |
+| `track` | `#fae4c2` | HUD tracks, disabled buttons, close button |
+| `selected` | `#fedea5` | Selected seed |
 
 The image is the reference for the mood. The token values are samples from the image, and the scene check can adjust them.
 

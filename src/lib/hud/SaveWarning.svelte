@@ -24,10 +24,10 @@
 	p {
 		margin: 0;
 		padding: 0.35rem 0.9rem;
-		border-radius: 999px;
-		background: #fff6e6;
-		color: #4a3524;
-		box-shadow: 0 0.2rem 0.6rem rgb(74 53 36 / 22%);
+		border-radius: var(--radius-pill);
+		background: var(--sheet);
+		color: var(--ink);
+		box-shadow: var(--shadow-float);
 		font:
 			600 0.8125rem/1.4 ui-rounded,
 			'SF Pro Rounded',

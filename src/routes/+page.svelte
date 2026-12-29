@@ -9,6 +9,7 @@
 	import SeedBar from '#lib/hud/SeedBar.svelte';
 	import SellSheet from '#lib/hud/SellSheet.svelte';
 	import ShopSheet from '#lib/hud/ShopSheet.svelte';
+	import Splash from '#lib/hud/Splash.svelte';
 	import UpdateNotice from '#lib/hud/UpdateNotice.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import { parseFlags } from '#lib/quality/flags.ts';
@@ -56,6 +57,7 @@
 <SellSheet open={sellOpen} onclose={() => (sellOpen = false)} />
 <ShopSheet open={shopOpen} onclose={() => (shopOpen = false)} />
 <PetSheet open={petOpen} onclose={() => (petOpen = false)} />
+<Splash />
 <UpdateNotice />
 
 <style>
@@ -64,7 +66,7 @@
 		margin: 0;
 		overflow: hidden;
 		overscroll-behavior: none;
-		background: #8fd3dc;
+		background: var(--water);
 	}
 
 	main {

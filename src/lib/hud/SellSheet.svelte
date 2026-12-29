@@ -24,6 +24,7 @@
 			{#each rows as row (row.cropId)}
 				<SheetRow
 					label={messages.sell.stock(messages.cropName(row.cropId), row.quantity)}
+					icon={row.cropId}
 					action={messages.sell.sellAll(row.value)}
 					onaction={() =>
 						session.send({ type: 'sell', cropId: row.cropId, quantity: row.quantity })}

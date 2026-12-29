@@ -38,7 +38,18 @@
 	>
 		<header>
 			<h2 id={titleId}>{title}</h2>
-			<button type="button" class="close" onclick={onclose}>{messages.close}</button>
+			<button type="button" class="close" aria-label={messages.close} onclick={onclose}>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="3"
+					stroke-linecap="round"
+					aria-hidden="true"
+				>
+					<path d="M7 7l10 10M17 7L7 17" />
+				</svg>
+			</button>
 		</header>
 		{@render children()}
 	</div>
@@ -53,7 +64,7 @@
 		height: 100%;
 		padding: 0;
 		border: 0;
-		background: rgb(74 53 36 / 45%);
+		background: color-mix(in srgb, var(--ink) 45%, transparent);
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 		animation: fade 160ms ease-out;
@@ -71,10 +82,10 @@
 		overflow-y: auto;
 		padding: 1rem calc(env(safe-area-inset-right) + 1rem) calc(env(safe-area-inset-bottom) + 1rem)
 			calc(env(safe-area-inset-left) + 1rem);
-		border-radius: 1.5rem 1.5rem 0 0;
-		background: #fff6e6;
-		color: #4a3524;
-		box-shadow: 0 -0.25rem 1.2rem rgb(74 53 36 / 30%);
+		border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+		background: var(--sheet);
+		color: var(--ink);
+		box-shadow: var(--shadow-sheet);
 		font:
 			500 1rem/1.4 ui-rounded,
 			'SF Pro Rounded',
@@ -93,6 +104,7 @@
 
 	h2 {
 		margin: 0;
+		font-family: var(--font-display);
 		font-size: 1.25rem;
 		font-weight: 700;
 	}
@@ -112,13 +124,16 @@
 	}
 
 	.close {
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0.4rem 1rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
 		border: 0;
-		border-radius: 999px;
-		background: #f3dfbd;
-		color: #4a3524;
+		border-radius: var(--radius-round);
+		background: var(--track);
+		color: var(--ink);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
@@ -126,8 +141,13 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	.close svg {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
 	.close:focus-visible {
-		outline: 0.1875rem solid #4a3524;
+		outline: 0.1875rem solid var(--ink);
 		outline-offset: 0.125rem;
 	}
 

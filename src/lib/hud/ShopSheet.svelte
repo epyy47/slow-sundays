@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { itemColours } from '#lib/content/itemColours.ts';
 	import { items } from '#lib/content/items.ts';
 	import Sheet from '#lib/hud/Sheet.svelte';
 	import SheetRow from '#lib/hud/SheetRow.svelte';
@@ -34,7 +33,7 @@
 			<SheetRow
 				label={messages.itemName(row.item.id)}
 				detail={row.detail}
-				colour={itemColours[row.item.id]}
+				icon={row.item.id}
 				action={messages.shop.buy(row.item.price)}
 				note={row.owned ? messages.shop.owned : undefined}
 				disabled={coins < row.item.price}
