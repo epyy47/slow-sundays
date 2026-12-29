@@ -3,7 +3,7 @@ import { parseFlags } from './flags.ts';
 
 describe('parseFlags', () => {
 	it('has everything off with no query', () => {
-		expect(parseFlags('')).toEqual({ debug: false, tier: null, load: 1 });
+		expect(parseFlags('')).toEqual({ debug: false, tier: null, load: 1, tour: false });
 	});
 
 	it('shows the overlay for debug and for the fps alias', () => {
@@ -35,7 +35,17 @@ describe('parseFlags', () => {
 		expect(parseFlags('?debug&tier=medium&load=auto')).toEqual({
 			debug: true,
 			tier: 'medium',
-			load: 'auto'
+			load: 'auto',
+			tour: false
+		});
+	});
+
+	it('reads the tour flag and shows the overlay for it', () => {
+		expect(parseFlags('?tour&tier=medium&load=4')).toEqual({
+			debug: true,
+			tier: 'medium',
+			load: 4,
+			tour: true
 		});
 	});
 });

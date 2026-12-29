@@ -13,6 +13,7 @@ import { loadGame, saveGame } from '#lib/save/game.ts';
 import { createIndexedDbStore } from '#lib/save/indexeddb.ts';
 import { requestPersistence } from '#lib/save/persist.ts';
 import type { SaveStore } from '#lib/save/store.ts';
+import { createSandboxState } from './sandbox.ts';
 
 const TICK_MS = 250;
 
@@ -36,13 +37,13 @@ class Session {
 
 	// --- Lifecycle ---
 
-	start = (): (() => void) => {
+	start = ({ sandbox = false }: { sandbox?: boolean } = {}): (() => void) => {
 		let stopped = false;
 
 		const begin = (state: GameState, store: SaveStore | null) => {
 			if (stopped) return;
 			this.#store = store;
-			this.saveFailed = store === null;
+			this.saveFailed = store === null && !sandbox;
 			this.state = state;
 			this.gameTime = state.clock.gameTime;
 			this.status = 'playing';
@@ -65,7 +66,8 @@ class Session {
 			begin(loaded.state, store);
 		};
 
-		void load().catch(beginInMemory);
+		if (sandbox) begin(createSandboxState({ plots, pets }, crops, Date.now()), null);
+		else void load().catch(beginInMemory);
 
 		const storage = this.#settings();
 		if (storage !== null) {

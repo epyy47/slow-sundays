@@ -32,9 +32,9 @@ export const POOL_CAPACITY = 128;
 
 // --- Harvest tints ---
 export const cropTints: Record<string, string> = {
-	radish: '#e8587a',
-	carrot: '#f08a3c',
-	pumpkin: '#e8962e'
+	radish: tokens.cropRadish,
+	carrot: tokens.cropCarrot,
+	pumpkin: tokens.cropPumpkin
 };
 
 const STILL = [0, 0, 0] as const;

@@ -45,7 +45,16 @@ export const messages = {
 			return `load ×${passes} / best held ×${held}${searching ? ' (searching)' : ''}`;
 		},
 		download: (megabytes: number | null) =>
-			megabytes === null ? 'download n/a' : `download ${megabytes.toFixed(2)} MB`
+			megabytes === null ? 'download n/a' : `download ${megabytes.toFixed(2)} MB`,
+		tour: (
+			phase: string,
+			result: { held: boolean; lateShare: number; cpuMeanMs: number; cpuPeakMs: number } | null
+		) => {
+			if (result === null) return `tour ${phase}`;
+			const late = (result.lateShare * 100).toFixed(1);
+			const cpu = `cpu mean ${result.cpuMeanMs.toFixed(1)} / peak ${result.cpuPeakMs.toFixed(1)} ms`;
+			return `tour ${phase}: ${result.held ? 'held' : 'not held'}, ${late}% late, ${cpu}`;
+		}
 	},
 	duration,
 	cropName: (cropId: string) => cropNames[cropId] ?? cropId,
