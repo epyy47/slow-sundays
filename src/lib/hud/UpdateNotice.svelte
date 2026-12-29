@@ -31,8 +31,8 @@
 		box-sizing: border-box;
 		padding: calc(env(safe-area-inset-top) + 1rem) calc(env(safe-area-inset-right) + 1rem)
 			calc(env(safe-area-inset-bottom) + 1rem) calc(env(safe-area-inset-left) + 1rem);
-		background: #8fd3dc;
-		color: #4a3524;
+		background: var(--water);
+		color: var(--ink);
 		font:
 			500 1rem/1.5 ui-rounded,
 			'SF Pro Rounded',
@@ -44,14 +44,15 @@
 		box-sizing: border-box;
 		width: min(100%, 22rem);
 		padding: 1.5rem;
-		border-radius: 1.5rem;
-		background: #fff6e6;
-		box-shadow: 0 0.4rem 1.4rem rgb(74 53 36 / 25%);
+		border-radius: var(--radius-sheet);
+		background: var(--sheet);
+		box-shadow: var(--shadow-card);
 		text-align: center;
 	}
 
 	h2 {
 		margin: 0;
+		font-family: var(--font-display);
 		font-size: 1.375rem;
 		font-weight: 700;
 	}
@@ -65,10 +66,10 @@
 		min-height: 3rem;
 		padding: 0.5rem 1.5rem;
 		border: 0;
-		border-radius: 999px;
-		background: #f5b93a;
-		box-shadow: 0 0.15rem 0 #d9962a;
-		color: #4a3524;
+		border-radius: var(--radius-pill);
+		background: var(--button);
+		box-shadow: var(--shadow-button-edge);
+		color: var(--ink);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
@@ -77,7 +78,7 @@
 	}
 
 	button:focus-visible {
-		outline: 0.1875rem solid #4a3524;
+		outline: 0.1875rem solid var(--ink);
 		outline-offset: 0.125rem;
 	}
 </style>

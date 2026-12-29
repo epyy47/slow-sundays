@@ -18,4 +18,17 @@
 	--button: #f49904;
 	--button-shade: #d77e07;
 	--ink: #7e3912;
+	--track: #fae4c2;
+	--selected: #fedea5;
+	--radius-pill: 999px;
+	--radius-round: 50%;
+	--radius-sheet: 1.5rem;
+	--radius-card: 1.1rem;
+	--radius-bar: 1.4rem;
+	--shadow-float: 0 0.2rem 0.6rem color-mix(in srgb, var(--ink) 22%, transparent);
+	--shadow-bar: 0 0.25rem 0.9rem color-mix(in srgb, var(--ink) 25%, transparent);
+	--shadow-sheet: 0 -0.25rem 1.2rem color-mix(in srgb, var(--ink) 30%, transparent);
+	--shadow-card: 0 0.4rem 1.4rem color-mix(in srgb, var(--ink) 25%, transparent);
+	--shadow-button-edge: 0 0.15rem 0 var(--button-shade);
+	--shadow-track-ring: inset 0 0 0 0.0625rem color-mix(in srgb, var(--ink) 20%, transparent);
 }

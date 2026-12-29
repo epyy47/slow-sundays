@@ -18,6 +18,8 @@ const TICK_MS = 250;
 
 export type SessionStatus = 'loading' | 'playing' | 'newer';
 
+export type CommandListener = (command: Command, before: GameState) => void;
+
 class Session {
 	status = $state<SessionStatus>('loading');
 	state = $state.raw<GameState | null>(null);
@@ -30,6 +32,7 @@ class Session {
 	#saves: Promise<void> = Promise.resolve();
 	#audio = createAudioManager(sounds);
 	#persistenceRequested = false;
+	#listeners = new Set<CommandListener>();
 
 	// --- Lifecycle ---
 
@@ -109,18 +112,27 @@ class Session {
 
 	send = (command: Command): CommandResult | null => {
 		if (this.state === null) return null;
-		const result = applyCommand(this.state, command, Date.now(), { crops, items, pets });
+		const before = this.state;
+		const result = applyCommand(before, command, Date.now(), { crops, items, pets });
 		this.state = result.state;
 		this.gameTime = result.state.clock.gameTime;
 		if (result.ok) this.#queueSave();
 		const sound = soundFor(command.type, result.ok);
 		if (sound !== null) this.#audio.play(sound);
+		if (result.ok) for (const listener of this.#listeners) listener(command, before);
 		if (result.ok && !this.#persistenceRequested) {
 			this.#persistenceRequested = true;
 			const storage: StorageManager | undefined = navigator.storage;
 			void requestPersistence(storage);
 		}
 		return result;
+	};
+
+	onCommand = (listener: CommandListener): (() => void) => {
+		this.#listeners.add(listener);
+		return () => {
+			this.#listeners.delete(listener);
+		};
 	};
 
 	selectCrop = (cropId: string): void => {

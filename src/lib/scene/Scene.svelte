@@ -12,6 +12,7 @@
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
+	import Particles from './Particles.svelte';
 	import Quality from './Quality.svelte';
 
 	let { onstall, onshop }: { onstall: () => void; onshop: () => void } = $props();
@@ -32,6 +33,7 @@
 	<Lights staticShadows />
 	<Island grid={island} />
 	<Dressing />
+	<Particles {bounds} />
 	{#if session.status === 'playing' && session.state !== null}
 		<Farm {onstall} {onshop} />
 	{/if}

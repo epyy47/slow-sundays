@@ -18,7 +18,9 @@ export const tokens = {
 	row: '#fef7e7',
 	button: '#f49904',
 	buttonShade: '#d77e07',
-	ink: '#7e3912'
+	ink: '#7e3912',
+	track: '#fae4c2',
+	selected: '#fedea5'
 } as const;
 
 export type TokenName = keyof typeof tokens;

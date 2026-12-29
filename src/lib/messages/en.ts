@@ -53,6 +53,7 @@ export const messages = {
 	petName: (petId: string) => petNames[petId] ?? petId,
 	coins: (value: number) => `${value} coins`,
 	close: 'Close',
+	loading: 'Loading…',
 	seedBar: 'Seeds',
 	sell: {
 		title: 'Market stall',

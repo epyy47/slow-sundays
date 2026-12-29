@@ -67,6 +67,7 @@
 		<ul>
 			<SheetRow
 				label={messages.pet.stroke}
+				icon="heart"
 				action={strokeWait > 0 ? messages.pet.wait(strokeWait) : messages.pet.stroke}
 				disabled={strokeWait > 0}
 				onaction={() => session.send({ type: 'stroke', petId })}
@@ -74,6 +75,7 @@
 			{#each rows as row (row.itemId)}
 				<SheetRow
 					label={messages.pet.stock(row.name, row.quantity)}
+					icon={row.itemId}
 					action={row.wait > 0 ? messages.pet.wait(row.wait) : messages.pet.give(row.name)}
 					disabled={row.wait > 0}
 					onaction={() => session.send({ type: 'give', petId, itemId: row.itemId })}
@@ -96,34 +98,35 @@
 	}
 
 	.level {
+		font-family: var(--font-display);
 		font-weight: 700;
 	}
 
 	.mood {
 		padding: 0.15rem 0.7rem;
-		border-radius: 999px;
-		background: #f3dfbd;
+		border-radius: var(--radius-pill);
+		background: var(--track);
 		font-size: 0.875rem;
 		font-weight: 700;
 	}
 
 	.mood.happy {
-		background: #f5b93a;
+		background: var(--button);
 	}
 
 	.bar {
 		grid-column: 1 / -1;
 		height: 0.75rem;
 		overflow: hidden;
-		border-radius: 999px;
-		background: #f3dfbd;
-		box-shadow: inset 0 0 0 0.0625rem rgb(74 53 36 / 20%);
+		border-radius: var(--radius-pill);
+		background: var(--track);
+		box-shadow: var(--shadow-track-ring);
 	}
 
 	.fill {
 		height: 100%;
-		border-radius: 999px;
-		background: #e8587a;
+		border-radius: var(--radius-pill);
+		background: var(--heart);
 		transition: width 200ms ease-out;
 	}
 

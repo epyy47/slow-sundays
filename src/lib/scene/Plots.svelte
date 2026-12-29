@@ -1,20 +1,31 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { T, useTask } from '@threlte/core';
+	import { T, useTask, useThrelte } from '@threlte/core';
 	import { HTML, type IntersectionEvent } from '@threlte/extras';
-	import { BoxGeometry, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry } from 'three';
+	import {
+		BoxGeometry,
+		MeshBasicMaterial,
+		MeshLambertMaterial,
+		OctahedronGeometry,
+		type Group
+	} from 'three';
 	import { models, type ModelId } from '#lib/assets/manifest.ts';
 	import { cropModels } from '#lib/content/cropModels.ts';
 	import { crops } from '#lib/content/crops.ts';
 	import { island } from '#lib/content/island.ts';
+	import { items } from '#lib/content/items.ts';
 	import { plots } from '#lib/content/plots.ts';
 	import { tileToWorld } from '#lib/core/grid.ts';
 	import { plotStatus, type PlotStatus } from '#lib/core/plots.ts';
+	import { effectFor, ripened, type PlotReading } from '#lib/effects/feedback.ts';
+	import { cropTints } from '#lib/effects/recipes.ts';
 	import { messages } from '#lib/messages/en.ts';
+	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import BlobShadow from './BlobShadow.svelte';
 	import ModelMesh from './ModelMesh.svelte';
 	import { palette } from './palette.ts';
+	import { burst } from './particles.ts';
 
 	const SOIL_HEIGHT = 0.06;
 	const HIT_HEIGHT = 0.5;
@@ -27,9 +38,22 @@
 	const LABEL_Y = 0.8;
 	const LABEL_MS = 2000;
 
+	// --- Feedback heights ---
+	const PUFF_Y = 0.1;
+	const POP_Y = 0.3;
+	const SPARKLE_Y = 0.6;
+
+	// --- Crop sway ---
+	const SWAY_ANGLE = 0.06;
+	const SWAY_SPEED = 1.7;
+	const SWAY_PHASE = 1.3;
+	const SWAY_TILT = 0.6;
+	const SWAY_TILT_SPEED = 0.7;
+
 	const EMPTY: PlotStatus = { status: 'empty', remainingMs: 0, progress: 0 };
 
 	const size = island.tileSize;
+	const { invalidate } = useThrelte();
 
 	// --- Shared geometries ---
 	const soilGeometry = new BoxGeometry(0.86, SOIL_HEIGHT, 0.86);
@@ -85,7 +109,8 @@
 	);
 
 	// --- Ready marker bob ---
-	const anyReady = $derived(views.some((view) => view.status === 'ready'));
+	const density = $derived(quality.effectsDensity);
+	const bobbing = $derived(density > 0 && views.some((view) => view.status === 'ready'));
 	let elapsed = 0;
 	let bob = $state(0);
 
@@ -94,8 +119,79 @@
 			elapsed += delta;
 			bob = Math.sin(elapsed * BOB_SPEED) * BOB_HEIGHT;
 		},
-		{ running: () => anyReady }
+		{ running: () => bobbing }
 	);
+
+	// --- Crop sway ---
+	const cropGroups: (Group | null)[] = plots.map(() => null);
+	const trackers = plots.map((_, index) => (group: Group) => {
+		cropGroups[index] = group;
+		return () => {
+			cropGroups[index] = null;
+		};
+	});
+	const swaying = $derived(density > 0 && views.some((view) => view.model !== null));
+	let swayTime = 0;
+
+	useTask(
+		(delta) => {
+			swayTime += delta;
+			const reach = SWAY_ANGLE * density;
+			for (let index = 0; index < cropGroups.length; index++) {
+				const group = cropGroups[index];
+				if (group === null) continue;
+				const phase = swayTime * SWAY_SPEED + index * SWAY_PHASE;
+				group.rotation.z = Math.sin(phase) * reach;
+				group.rotation.x = Math.cos(phase * SWAY_TILT_SPEED) * reach * SWAY_TILT;
+			}
+		},
+		{ running: () => swaying }
+	);
+
+	$effect(() => {
+		if (swaying) return;
+		for (const group of cropGroups) group?.rotation.set(0, 0, 0);
+		invalidate();
+	});
+
+	// --- Feedback ---
+	function place(plotId: string) {
+		const definition = plots.find((plot) => plot.id === plotId);
+		return definition === undefined ? null : tileToWorld(island, definition.tile);
+	}
+
+	$effect(() =>
+		session.onCommand((command, before) => {
+			if (command.type !== 'plant' && command.type !== 'harvest') return;
+			const effect = effectFor(command, items);
+			const at = place(command.plotId);
+			if (effect === null || at === null) return;
+			if (command.type === 'plant') {
+				burst(effect, at.x, PUFF_Y * size, at.z);
+			} else {
+				burst(
+					effect,
+					at.x,
+					POP_Y * size,
+					at.z,
+					cropTints[before.plots[command.plotId]?.cropId ?? '']
+				);
+			}
+		})
+	);
+
+	// --- Ripe sparkle ---
+	let readings: Record<string, PlotReading> | null = null;
+
+	$effect(() => {
+		const next: Record<string, PlotReading> = {};
+		for (const view of views) next[view.id] = view.status;
+		for (const plotId of ripened(readings, next)) {
+			const at = place(plotId);
+			if (at !== null) burst('ripe', at.x, SPARKLE_Y * size, at.z);
+		}
+		readings = next;
+	});
 
 	// --- Remaining time label ---
 	let labelPlotId = $state<string | null>(null);
@@ -128,7 +224,7 @@
 	});
 </script>
 
-{#each views as view (view.id)}
+{#each views as view, index (view.id)}
 	<T.Group position.x={view.position.x} position.z={view.position.z} scale={size}>
 		<!-- Hit box -->
 		<T.Mesh
@@ -152,7 +248,7 @@
 		{#if view.model !== null}
 			<!-- Crop -->
 			<BlobShadow radius={shadowRadius(view.model, view.scale)} y={SOIL_HEIGHT} />
-			<T.Group position.y={SOIL_HEIGHT + view.lift} scale={view.scale}>
+			<T.Group position.y={SOIL_HEIGHT + view.lift} scale={view.scale} oncreate={trackers[index]}>
 				<ModelMesh id={view.model} />
 			</T.Group>
 		{/if}
@@ -167,7 +263,7 @@
 			<T.Mesh
 				geometry={markerGeometry}
 				material={markerMaterial}
-				position.y={markerY(view.model, view.scale) + bob}
+				position.y={markerY(view.model, view.scale) + (bobbing ? bob : 0)}
 				dispose={false}
 			/>
 		{/if}
