@@ -142,10 +142,11 @@ Limits that later stages take over:
 - The walk, sit and sleep behaviour of the cat is in the view only and is not saved. The cat starts at its home tile on each load.
 - The bond level is display only. Stage 4 adds the unlocks.
 
-### Stage 3: Look and feel (next)
+### Stage 3: Look and feel (complete)
 
 - Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, and quality tiers.
 - Exit condition: the game holds the performance budgets with final art on a mid-range phone.
+- Result: the owner closed the stage on 2026-12-29 with no exit proof run on a phone. The exit proof below is not recorded as passed. The only tour reading is from a desktop browser, at the end of this section.
 
 Slices, one PR each, in this order. Each slice ends with a phone check. The owner approves the cat and the crops in the game scene before slice 3b closes, because the style sheet shows more detail than the 3D models have.
 
@@ -215,7 +216,17 @@ Slice 3a phone check, 2026-12-28, on the Stage 2 scene (the new models are not i
 
 These readings are a baseline. The exit proof is repeated at the end of the stage, on the finished scene and with the tour.
 
-### Stage 4: Progression
+Tour reading, 2026-12-29, in a desktop browser on the dev server with `?tour&tier=medium&load=4`. This is not the phone proof.
+
+| Reading | Value |
+| --- | --- |
+| Tour | Held, with 0.1% of frames late |
+| Frame rate | 120 fps at a 120 Hz display rate |
+| CPU work in each frame | 2.4 ms mean and 116.1 ms peak, at 4 passes |
+| Draw calls and triangles | 34 and 28,091 in each pass |
+| Shadow maps | 1 at 1024 on the medium tier |
+
+### Stage 4: Progression (next)
 
 - Scope: bond unlocks for zones and crops, a second pet, the story moments, and the first-day tutorial.
 - Exit condition: a new player gets to the second pet with no help.
