@@ -5,7 +5,7 @@ import { crops } from '#lib/content/crops.ts';
 import { items } from '#lib/content/items.ts';
 import { pets } from '#lib/content/pets.ts';
 import { plots } from '#lib/content/plots.ts';
-import { furniture } from '#lib/content/room.ts';
+import { furniture, games } from '#lib/content/room.ts';
 import { sounds, type SoundId } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
 import { applyCommand, type Command, type CommandResult } from '#lib/core/commands.ts';
@@ -17,6 +17,8 @@ import type { SaveStore } from '#lib/save/store.ts';
 import { createSandboxState } from './sandbox.ts';
 
 const TICK_MS = 250;
+
+const rewards = [...furniture, ...games];
 
 export type SessionStatus = 'loading' | 'playing' | 'newer';
 
@@ -76,6 +78,8 @@ class Session {
 			this.#audio.setMuted(this.muted);
 		}
 
+		this.#audio.preload();
+
 		const onGesture = () => {
 			this.#audio.unlock();
 		};
@@ -116,7 +120,12 @@ class Session {
 	send = (command: Command): CommandResult | null => {
 		if (this.state === null) return null;
 		const before = this.state;
-		const result = applyCommand(before, command, Date.now(), { crops, furniture, items, pets });
+		const result = applyCommand(before, command, Date.now(), {
+			crops,
+			furniture: rewards,
+			items,
+			pets
+		});
 		this.state = result.state;
 		this.gameTime = result.state.clock.gameTime;
 		if (result.ok) this.#queueSave();

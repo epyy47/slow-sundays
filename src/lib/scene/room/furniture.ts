@@ -238,20 +238,30 @@ export function buildTower(): BufferGeometry {
 }
 
 // --- Cardboard box ---
-export function buildCarton(): BufferGeometry {
+// Shut, it hides a cat.
+export function buildCarton(shut = false): BufferGeometry {
 	const [x, z] = [SPOTS.box.x, SPOTS.box.z];
 	const [size, tall, thin] = [1.5, 0.62, 0.05];
 	const half = size / 2;
+	const flaps = shut
+		? [
+				box('#e6b27a', [size, thin, half - 0.01], [x, tall + 0.02, z - half / 2], 0.015),
+				box('#e6b27a', [size, thin, half - 0.01], [x, tall + 0.02, z + half / 2], 0.015),
+				box(CREAM, [size + 0.01, 0.012, 0.16], [x, tall + 0.045, z], 0.005)
+			]
+		: [
+				box('#e6b27a', [size, thin, 0.46], [x, tall + 0.1, z - half - 0.19], 0.015, [0.5, 0, 0]),
+				box('#e6b27a', [size, thin, 0.46], [x, tall - 0.1, z + half + 0.18], 0.015, [0.62, 0, 0]),
+				box('#e6b27a', [0.46, thin, size], [x + half + 0.19, tall + 0.08, z], 0.015, [0, 0, 0.45]),
+				box('#e6b27a', [0.46, thin, size], [x - half - 0.16, tall - 0.13, z], 0.015, [0, 0, 0.75])
+			];
 	return join([
+		...flaps,
 		box(CARD_DARK, [size, thin, size], [x, 0.03, z], 0.01),
 		box(CARD, [size, tall, thin], [x, tall / 2, z - half], 0.015),
 		box(CARD, [size, tall, thin], [x, tall / 2, z + half], 0.015),
 		box(CARD, [thin, tall, size], [x - half, tall / 2, z], 0.015),
 		box(CARD, [thin, tall, size], [x + half, tall / 2, z], 0.015),
-		box('#e6b27a', [size, thin, 0.46], [x, tall + 0.1, z - half - 0.19], 0.015, [0.5, 0, 0]),
-		box('#e6b27a', [size, thin, 0.46], [x, tall - 0.1, z + half + 0.18], 0.015, [0.62, 0, 0]),
-		box('#e6b27a', [0.46, thin, size], [x + half + 0.19, tall + 0.08, z], 0.015, [0, 0, 0.45]),
-		box('#e6b27a', [0.46, thin, size], [x - half - 0.16, tall - 0.13, z], 0.015, [0, 0, 0.75]),
 		ball(RED, [0.1, 0.012, 0.085], [x - 0.02, 0.33, z + half + 0.028], [Math.PI / 2, 0, 0]),
 		...[-0.13, -0.045, 0.045, 0.13].map((toe, index) =>
 			ball(
@@ -335,7 +345,21 @@ export function buildBowls(): BufferGeometry {
 	return join(parts);
 }
 
-// --- Rug, plants, shelf and pictures ---
+// --- Tall plant in the corner ---
+export function buildTree(): BufferGeometry {
+	const [x, z] = [-3.3, -3.3];
+	return join([
+		tube(RED, [0.4, 0.3, 0.5], [x, 0.25, z]),
+		ring(RED_DARK, 0.4, 0.05, [x, 0.5, z], [Math.PI / 2, 0, 0]),
+		tube('#6b3f27', [0.37, 0.37, 0.03], [x, 0.49, z]),
+		tube(WOOD_DARK, [0.05, 0.07, 0.5], [x, 0.7, z], { sides: 12 }),
+		cone('#2f8f4a', 0.66, 0.78, [x, 1.2, z], 8),
+		cone(GREEN, 0.54, 0.7, [x, 1.62, z], 8, [0, 0.4, 0]),
+		cone(GREEN_LIGHT, 0.4, 0.64, [x, 2.05, z], 8)
+	]);
+}
+
+// --- Rug, shelf and pictures ---
 export function buildDecor(): BufferGeometry {
 	const octagon = (radius: number): [number, number][] =>
 		Array.from({ length: 8 }, (_, index) => {
@@ -349,18 +373,6 @@ export function buildDecor(): BufferGeometry {
 		slab(CREAM, octagon(1.02), 0.03, 0.025, 0.008),
 		slab('#ffd9a0', octagon(0.92), 0.03, 0.03, 0.008)
 	];
-
-	// Tall plant in the corner
-	const [px, pz] = [-3.3, -3.3];
-	parts.push(
-		tube(RED, [0.4, 0.3, 0.5], [px, 0.25, pz]),
-		ring(RED_DARK, 0.4, 0.05, [px, 0.5, pz], [Math.PI / 2, 0, 0]),
-		tube('#6b3f27', [0.37, 0.37, 0.03], [px, 0.49, pz]),
-		tube(WOOD_DARK, [0.05, 0.07, 0.5], [px, 0.7, pz], { sides: 12 }),
-		cone('#2f8f4a', 0.66, 0.78, [px, 1.2, pz], 8),
-		cone(GREEN, 0.54, 0.7, [px, 1.62, pz], 8, [0, 0.4, 0]),
-		cone(GREEN_LIGHT, 0.4, 0.64, [px, 2.05, pz], 8)
-	);
 
 	// Bookcase under the shelf light
 	const shelf = -2.05;

@@ -1,7 +1,7 @@
 import type { CropDefinition } from '#lib/content/crops.ts';
 import type { ItemDefinition } from '#lib/content/items.ts';
 import type { PetDefinition } from '#lib/content/pets.ts';
-import type { FurnitureDefinition } from '#lib/content/room.ts';
+import type { RewardDefinition } from '#lib/content/room.ts';
 import { advanceClock } from './clock.ts';
 import { cooldownRemaining, MAX_HAPPINESS, petStatus } from './pets.ts';
 import { plotStatus } from './plots.ts';
@@ -11,7 +11,7 @@ export interface Content {
 	crops: CropDefinition[];
 	items: ItemDefinition[];
 	pets: PetDefinition[];
-	furniture: FurnitureDefinition[];
+	furniture: RewardDefinition[];
 }
 
 export type Command =

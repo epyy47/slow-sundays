@@ -14,6 +14,16 @@ const petNames: Record<string, string> = {
 	cat: 'Sundae'
 };
 
+const wrongGuesses: Record<string, string> = {
+	box: 'Not in the box!',
+	tunnel: 'Not in the tunnel!',
+	tower: 'Not in the cat house!',
+	sofa: 'Not under the sofa!',
+	tree: 'Not in the tree!',
+	bowl: 'Only cat food here!',
+	yarn: 'Too small to hide a cat!'
+};
+
 function duration(ms: number): string {
 	const totalSeconds = Math.ceil(Math.max(0, ms) / 1000);
 	const hours = Math.floor(totalSeconds / 3600);
@@ -86,6 +96,21 @@ export const messages = {
 		stock: (name: string, quantity: number) => `${name} × ${quantity}`,
 		wait: (ms: number) => `Ready in ${duration(ms)}`,
 		empty: 'Tap the bowl, yarn, sofa, tower, box or tunnel, or tap the floor for the laser.'
+	},
+	seek: {
+		start: (name: string) => `Play hide-and-seek with ${name}`,
+		choosing: (name: string) => `${name} is not peeking. Tap a place to hide!`,
+		stop: 'Not now',
+		sought: (name: string) => `${name} is looking for you…`,
+		wiggle: 'Wiggle your fingers',
+		caught: (name: string) => `${name} found you!`,
+		catNext: 'Now she hides',
+		playerNext: 'Now you hide',
+		seeking: (name: string) => `Where is ${name}?`,
+		wrong: (placeId: string) => wrongGuesses[placeId] ?? 'Not there!',
+		call: 'Call her',
+		found: (name: string) => `You found ${name}!`,
+		gaveUp: (name: string) => `${name} came out to find you!`
 	},
 	update: {
 		title: 'Update needed',

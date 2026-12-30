@@ -14,7 +14,7 @@ body:
     attributes:
       label: Where in the game
       description: The place or activity where the bug occurs.
-      placeholder: Farm, while harvesting a crop
+      placeholder: Living room, while playing hide-and-seek
   - type: textarea
     id: steps
     attributes:

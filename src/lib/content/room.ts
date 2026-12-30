@@ -3,13 +3,17 @@ import type { GridDefinition } from './island.ts';
 
 export type Activity = 'eat' | 'nap' | 'climb' | 'hide' | 'tunnel' | 'chase';
 
-export interface FurnitureDefinition {
+// What the bond gets when the player shares something with the cat.
+export interface RewardDefinition {
 	id: string;
-	activity: Activity;
 	kind: string;
 	bond: number;
 	happiness: number;
 	cooldownMs: number;
+}
+
+export interface FurnitureDefinition extends RewardDefinition {
+	activity: Activity;
 }
 
 export interface Footprint extends GroundBounds {
@@ -47,6 +51,18 @@ export const furniture: FurnitureDefinition[] = [
 	},
 	{ id: 'yarn', activity: 'chase', kind: 'chase', bond: 3, happiness: 20, cooldownMs: 3 * MINUTE }
 ];
+
+// --- Games ---
+export const HIDE_AND_SEEK = 'hide-and-seek';
+
+export const games: RewardDefinition[] = [
+	{ id: HIDE_AND_SEEK, kind: HIDE_AND_SEEK, bond: 3, happiness: 25, cooldownMs: 3 * MINUTE }
+];
+
+// The pieces that are big enough to hide a cat.
+export const hidingPlaces = ['box', 'tunnel', 'tower', 'sofa', 'tree'] as const;
+
+export type HidingPlaceId = (typeof hidingPlaces)[number];
 
 // --- Floor that furniture covers, in scene units ---
 export const obstacles: Footprint[] = [

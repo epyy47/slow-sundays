@@ -78,10 +78,20 @@ New furniture is a new definition in `content`. A new kind of movement needs a n
 
 ### Hide-and-seek
 
-- Sundae picks a hiding place: the tunnel, the box, behind the curtain, under the sofa or in the cat house.
-- She leaves clues, such as a tail tip, a rustle or a small meow.
-- The player taps a place to look. A wrong place gives a small, funny reaction.
-- There is no timer and no score.
+The game goes both ways, as with the real Sundae: the player hides first, she finds them, and then they swap.
+
+**Sundae hides.**
+
+- The player closes their eyes and counts from three. Sundae runs off and hides in the box, the tunnel, the cat house or the tree, or under the sofa. She never picks the same place twice in a row.
+- She leaves clues: a rustle, two eyes in the dark or a tail tip. Each peek shows more of her. She answers with a meow when the player calls, and she cannot keep still when she sees the laser.
+- The player taps a place to look. A wrong place shakes, and soon she gives a new clue.
+- There is no countdown to beat and no score. After a long wait she comes out by herself.
+
+**The player hides.**
+
+- The player has no body in the room, only the soft glove that pets her. Sundae sits on the rug with her eyes shut while the player taps a place, and the glove ducks in with its fingertips showing.
+- She sniffs at one or two wrong places first. Then she finds the glove, which pets her.
+- Wiggling the fingers makes her come straight away. A tap on another place makes a noise there, and she looks at it first. The laser distracts her.
 
 ### Rules that protect the calm mood
 

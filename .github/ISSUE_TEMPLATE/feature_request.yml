@@ -23,4 +23,4 @@ body:
     id: area
     attributes:
       label: Area
-      description: The part of the game, such as farm, pets, audio, or save data.
+      description: The part of the game, such as Sundae, the room, hide-and-seek, sounds, or save data.

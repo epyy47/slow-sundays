@@ -7,11 +7,14 @@ import sharp from 'sharp';
 const ROOT = resolve(import.meta.dirname, '../..');
 const SOURCE_DIR = resolve(ROOT, 'tools/assets/source/icons');
 const OUTPUT_DIR = resolve(ROOT, 'static/assets/icons');
+const TAB_ICON = resolve(SOURCE_DIR, 'cat.png');
+const TAB_OUTPUT = resolve(ROOT, 'static/icons/tab.png');
 
 // --- Output ---
 
 const ICON_SIZE = 144;
 const QUALITY = 90;
+const TAB_SIZE = 96;
 
 // --- Main ---
 
@@ -30,6 +33,14 @@ async function main(): Promise<void> {
 		console.log(`${id.padEnd(12)} ${String(size).padStart(7)} bytes`);
 	}
 	console.log(`Wrote ${sources.length} icons`);
+
+	// --- Browser tab ---
+	await sharp(TAB_ICON)
+		.trim()
+		.resize(TAB_SIZE, TAB_SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+		.png({ compressionLevel: 9, palette: true, quality: 95 })
+		.toFile(TAB_OUTPUT);
+	console.log('Wrote the browser tab icon');
 }
 
 await main();
