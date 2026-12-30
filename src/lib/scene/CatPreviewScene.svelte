@@ -10,6 +10,7 @@
 	import Cat from './Cat.svelte';
 	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
+	import { palette } from './palette.ts';
 	import Particles from './Particles.svelte';
 	import type { Mode } from './cat/poses.ts';
 
@@ -24,7 +25,7 @@
 
 	const SHOTS: Record<Exclude<View, 'game'>, { distance: number; polar: number; lift: number }> = {
 		near: { distance: 9, polar: 42, lift: 0.3 },
-		close: { distance: 6.2, polar: 52, lift: 0.3 },
+		close: { distance: 6.8, polar: 60, lift: 0.4 },
 		front: { distance: 6.5, polar: 74, lift: 0.35 }
 	};
 
@@ -71,7 +72,7 @@
 		/>
 	{/key}
 {/if}
-<Lights />
+<Lights reach={4} sunAt={[2.5, 13, 11]} bounce={palette.plaster} />
 <Island grid={island} />
 <Particles />
 

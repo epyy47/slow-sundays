@@ -11,9 +11,10 @@ export const TIERS: readonly Tier[] = ['low', 'medium', 'high'];
 
 export const DEFAULT_TIER: Tier = 'medium';
 
-// Sharpness never drops: every tier draws at the full screen resolution with the same detailed
-// shadows. Only the ambient effects thin out when a device struggles.
-const SHARP = { maxPixelRatio: 3, shadowMapSize: 4096 };
+// Sharpness never drops: every tier draws at twice the layout size with the same shadows. A third
+// step would draw 2.25 times as many pixels on a phone. At the first view a phone shows the room
+// with fewer pixels than this shadow map has. Only the ambient effects thin out.
+const SHARP = { maxPixelRatio: 2, shadowMapSize: 2048 };
 
 export const tierSettings: Record<Tier, TierSettings> = {
 	low: { ...SHARP, effectsDensity: 0 },

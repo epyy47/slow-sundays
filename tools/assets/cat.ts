@@ -3,9 +3,9 @@ import { dirname, resolve } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { meshopt } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
-// Sculpts the cat from smooth blended shapes and writes one mesh per moving part.
+// Sculpts the cat from broad facets with soft edges and writes one mesh per moving part.
 // Axes: x is the side, y is up, z is forward. Each part is centred on its own joint.
 
 const OUTPUT = resolve(import.meta.dirname, '../../static/assets/cat.glb');
@@ -29,11 +29,10 @@ function hex(value: string): Vec3 {
 	return [channel(1), channel(3), channel(5)];
 }
 
-const FUR = hex('#e39c4c');
-const STRIPE = hex('#bf7634');
-const CREAM = hex('#fff3dc');
-const INNER_EAR = hex('#f7ab9c');
-const SHADE: Vec3 = [0.7, 0.52, 0.42];
+const FUR = hex('#dd9750');
+const CREAM = hex('#fdeed0');
+const INNER_EAR = hex('#f29a92');
+const SHADE: Vec3 = [0.74, 0.58, 0.48];
 
 // --- Shape helpers ---
 function clamp(value: number, low = 0, high = 1): number {
@@ -63,15 +62,6 @@ function ellipsoid(x: number, y: number, z: number, c: Vec3, r: Vec3): number {
 	return (near * (near - 1)) / slope;
 }
 
-// A rounded, tapered lock of fur from a to b.
-function lock(x: number, y: number, z: number, a: Vec3, b: Vec3, from: number, to: number): number {
-	const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-	const along = (x - a[0]) * ab[0] + (y - a[1]) * ab[1] + (z - a[2]) * ab[2];
-	const t = clamp(along / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2));
-	const away = Math.hypot(x - a[0] - t * ab[0], y - a[1] - t * ab[1], z - a[2] - t * ab[2]);
-	return away - (from + (to - from) * t);
-}
-
 function mix(a: Vec3, b: Vec3, t: number): Vec3 {
 	return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
@@ -82,164 +72,191 @@ function inside(distance: number): number {
 	return smoothstep(EDGE, -EDGE, distance);
 }
 
+// --- Facets: broad flat planes that touch an ellipsoid, with softened edges ---
+const SOFT_EDGE = 0.007;
+
+// Rings of directions from pole to pole along y, turned a little so that no two rings line up.
+function directions(rings: [height: number, count: number, turn: number][]): Vec3[] {
+	return rings.flatMap(([height, count, turn]) =>
+		Array.from({ length: count }, (_, step): Vec3 => {
+			const angle = ((step + turn) / count) * Math.PI * 2;
+			const flat = Math.sqrt(1 - height * height);
+			return [Math.sin(angle) * flat, height, Math.cos(angle) * flat];
+		})
+	);
+}
+
+const BROAD = directions([
+	[1, 1, 0],
+	[0.66, 6, 0.5],
+	[0.08, 8, 0.5],
+	[-0.62, 6, 0],
+	[-1, 1, 0]
+]);
+const CHUNKY = directions([
+	[0.8, 4, 0.5],
+	[0.05, 6, 0.5],
+	[-0.75, 4, 0]
+]);
+
+function facets(c: Vec3, r: Vec3, normals: Vec3[], softness = SOFT_EDGE): Field {
+	const planes = normals.map((n) => {
+		const reach = Math.hypot(n[0] * r[0], n[1] * r[1], n[2] * r[2]);
+		return [...n, reach] as const;
+	});
+	return (x, y, z) => {
+		const px = x - c[0];
+		const py = y - c[1];
+		const pz = z - c[2];
+		let d = -1;
+		for (const [nx, ny, nz, reach] of planes) {
+			d = -blend(-d, -(nx * px + ny * py + nz * pz - reach), softness);
+		}
+		return d;
+	};
+}
+
 // --- Head ---
-const EAR_LEAN = 0.3;
+const EAR_LEAN = 0.26;
+const EAR_HEIGHT = 0.16;
+const EAR_WIDTH = 0.08;
 
 function earSpace(x: number, y: number, z: number): Vec3 {
-	const side = Math.abs(x) - 0.128;
-	const up = y - 0.098;
+	const side = Math.abs(x) - 0.122;
+	const up = y - 0.085;
 	const cos = Math.cos(EAR_LEAN);
 	const sin = Math.sin(EAR_LEAN);
-	return [side * cos - up * sin, side * sin + up * cos, z + 0.012];
+	return [side * cos - up * sin, side * sin + up * cos, z + 0.015];
 }
 
-function headLocks(x: number, y: number, z: number): number {
-	const ax = Math.abs(x);
-	let d = 1;
-	const jaw: [Vec3, Vec3][] = [
-		[
-			[0.15, -0.02, 0.0],
-			[0.198, -0.062, -0.005]
-		],
-		[
-			[0.14, -0.05, 0.04],
-			[0.182, -0.108, 0.04]
-		],
-		[
-			[0.105, -0.07, 0.08],
-			[0.135, -0.138, 0.09]
-		],
-		[
-			[0.055, -0.08, 0.105],
-			[0.072, -0.154, 0.125]
-		],
-		[
-			[0, -0.08, 0.115],
-			[0, -0.158, 0.14]
-		]
-	];
-	for (const [a, b] of jaw) d = blend(d, lock(ax, y, z, a, b, 0.062, 0.034), 0.006);
-	return d;
+function earShape(ex: number, ey: number, ez: number, size: number): number {
+	const slope = Math.hypot(1, EAR_WIDTH / EAR_HEIGHT);
+	const rest = EAR_WIDTH * (1 - ey / EAR_HEIGHT) - (1 - size) * EAR_WIDTH;
+	const sides = (Math.abs(ex) - rest) / slope;
+	const front = (ez - 0.045 * (1 - ey / EAR_HEIGHT) - 0.004) / 1.04;
+	const point = ey - EAR_HEIGHT * 0.9;
+	return -blend(blend(-sides, -front, 0.012), -point, 0.02);
 }
+
+const skull = facets([0, 0.005, 0], [0.212, 0.128, 0.155], BROAD, 0.009);
+const cheek = facets([0.145, -0.03, 0.02], [0.08, 0.06, 0.1], CHUNKY, 0.012);
+const cheekTip = facets([0.228, -0.036, 0.012], [0.034, 0.02, 0.05], CHUNKY);
 
 const head: Field = (x, y, z) => {
 	const ax = Math.abs(x);
-	let d = ellipsoid(x, y, z, [0, 0.01, 0], [0.212, 0.15, 0.16]);
-	d = blend(d, ellipsoid(ax, y, z, [0.095, -0.045, 0.035], [0.118, 0.085, 0.112]), 0.06);
-	d = blend(d, ellipsoid(ax, y, z, [0.025, -0.048, 0.15], [0.044, 0.03, 0.034]), 0.025);
-	d = blend(d, headLocks(x, y, z), 0.022);
+	let d = blend(skull(ax, y, z), cheek(ax, y, z), 0.03);
+	d = blend(d, cheekTip(ax, y, z), 0.02);
+	d = blend(d, ellipsoid(x, y, z, [0, -0.04, 0.135], [0.06, 0.04, 0.045]), 0.03);
 	const [ex, ey, ez] = earSpace(x, y, z);
-	const width = 0.078 * (1 - clamp(ey / 0.15) ** 1.5) ** 0.85;
-	let ear = Math.max(Math.hypot(ex, ez * 2.1) - width, -ey - 0.03, ey - 0.15) * 0.6;
-	ear = blend(ear, Math.hypot(ex, ey - 0.128, ez) - 0.014, 0.03);
-	ear = carve(ear, ellipsoid(ex, ey, ez, [0, 0.045, 0.05], [0.05, 0.075, 0.042]), 0.008);
-	d = blend(d, ear, 0.018);
-	d = blend(d, lock(ax, y, z, [0, 0.13, 0.03], [0.012, 0.17, 0.062], 0.036, 0.018), 0.03);
-	return d;
+	let ear = Math.max(earShape(ex, ey, ez, 1), -ez - 0.03, -ey - 0.03);
+	const dish = Math.max(
+		earShape(ex, ey - 0.01, 0, 0.76),
+		0.03 - ey,
+		0.012 * (1 - ey / EAR_HEIGHT) - ez
+	);
+	ear = carve(ear, dish, 0.006);
+	return blend(d, ear, 0.012);
 };
 
 const paintHead: Paint = (x, y, z) => {
 	const ax = Math.abs(x);
-	const front = smoothstep(0, 0.03, z);
 	let c = FUR;
-	const crown = Math.atan2(y + 0.02, z + 0.02) * 0.16;
-	const lengthwise = clamp((crown - 0.15) / 0.1);
-	const top = Math.min(
-		ax - 0.02 * Math.sqrt(lengthwise),
-		Math.abs(ax - 0.066 - lengthwise * 0.012) - 0.018 * Math.sqrt(lengthwise)
-	);
-	if (crown > 0.15 && y > 0.02) c = mix(c, STRIPE, inside(top));
-	const around = Math.atan2(ax, z + 0.02);
-	const beard = y + 0.034 - 0.03 * smoothstep(0.75, 1.5, around);
-	const blaze = Math.max(ax - 0.05 * clamp((0.118 - y) / 0.15) ** 0.8, y - 0.118);
-	const white = blend(beard * 0.9, blaze, 0.03);
-	c = mix(c, CREAM, inside(white) * front);
-	c = mix(c, CREAM, inside(headLocks(x, y, z) - 0.006) * smoothstep(-0.03, -0.036, beard - 0.034));
+	// A blaze from the forehead that opens into a cream muzzle and lower cheeks.
+	const blaze = Math.max((ax - 0.062 * clamp((0.112 - y) / 0.13)) * 0.9, y - 0.112);
+	const mask = y + 0.03 + 0.12 * Math.max(0, ax - 0.06) - 0.1 * Math.max(0, ax - 0.16);
+	const white = blend(blaze, mask, 0.012);
+	if (z > 0) c = mix(c, CREAM, inside(white));
+	else c = mix(c, CREAM, inside(y + 0.055));
 	const [ex, ey, ez] = earSpace(x, y, z);
-	const dish = ellipsoid(ex, ey, ez, [0, 0.045, 0.05], [0.052, 0.077, 0.044]);
-	if (ey > 0) c = mix(c, INNER_EAR, inside(dish - 0.002));
+	const dish = Math.max(earShape(ex, ey - 0.01, 0, 0.78), 0.027 - ey);
+	if (ez > -0.004 && ez < 0.02) c = mix(c, INNER_EAR, inside(dish));
 	return c;
 };
 
+// --- Ruff: one cream collar under the chin with a few broad points ---
+const collar = facets([0, -0.095, 0.012], [0.21, 0.105, 0.152], BROAD, 0.01);
+const FRINGE = 0.026;
+const POINT = 0.035;
+const LOBES = 2.5;
+
+const ruff: Field = (x, y, z) => {
+	const around = Math.atan2(Math.abs(x), z - 0.01);
+	const across = Math.abs((((around / Math.PI) * LOBES + 0.5) % 1) - 0.5) * 2;
+	const lobe = Math.sqrt(1 - Math.min(0.98, across) ** 2) - 0.6;
+	const middle = POINT * clamp(1 - around / 1.4);
+	const low = smoothstep(-0.1, -0.19, y);
+	return (
+		collar(Math.abs(x), y + lobe * FRINGE * low + middle * smoothstep(-0.06, -0.2, y), z) * 0.8
+	);
+};
+
 // --- Body ---
-function ruff(x: number, y: number, z: number): number {
-	const ax = Math.abs(x);
-	let d = ellipsoid(x, y, z, [0, 0.02, 0.14], [0.155, 0.14, 0.125]);
-	const rows: { turns: number[]; top: number; ring: number; drop: number }[] = [
-		{ turns: [0, 0.55, 1.1, 1.65], top: 0.055, ring: 0.125, drop: 0.075 },
-		{ turns: [0.28, 0.85, 1.4], top: -0.01, ring: 0.118, drop: 0.072 },
-		{ turns: [0, 0.6], top: -0.06, ring: 0.09, drop: 0.075 }
-	];
-	for (const { turns, top, ring, drop } of rows) {
-		for (const turn of turns) {
-			const sx = Math.sin(turn);
-			const cz = Math.cos(turn);
-			const a: Vec3 = [sx * ring * 0.9, top, 0.13 + cz * ring * 0.8];
-			const b: Vec3 = [sx * (ring + 0.012), top - drop, 0.13 + cz * (ring + 0.012) * 0.88];
-			d = blend(d, lock(ax, y, z, a, b, 0.058, 0.032), 0.007);
-		}
-	}
-	return d;
-}
+const trunk = facets([0, 0, -0.01], [0.168, 0.152, 0.215], BROAD, 0.008);
+const hip = facets([0.06, -0.022, -0.1], [0.118, 0.122, 0.125], BROAD, 0.008);
 
 const body: Field = (x, y, z) => {
 	const ax = Math.abs(x);
-	let d = ellipsoid(x, y, z, [0, 0, -0.01], [0.18, 0.162, 0.225]);
-	d = blend(d, ellipsoid(ax, y, z, [0.075, -0.025, -0.115], [0.118, 0.125, 0.125]), 0.05);
-	return blend(d, ruff(x, y, z), 0.025);
+	return blend(trunk(ax, y, z), hip(ax, y, z), 0.03);
 };
 
 const paintBody: Paint = (x, y, z) => {
-	let c = FUR;
-	const flank = Math.atan2(Math.abs(x), y + 0.02);
-	const taper = Math.sqrt(clamp(1 - flank / 2.05));
-	for (const at of [0.015, -0.075, -0.16]) {
-		c = mix(c, STRIPE, inside(Math.abs(z - at + flank * 0.012) - 0.025 * taper));
-	}
-	c = mix(c, CREAM, inside((y + 0.108) * 0.9));
-	return mix(c, CREAM, inside(ruff(x, y, z) - 0.007));
+	const haunch = y + 0.085 - 0.25 * Math.max(0, -z - 0.12);
+	return mix(FUR, CREAM, inside(haunch));
 };
 
 // --- Leg ---
-const leg: Field = (x, y, z) => {
-	let d = lock(x, y, z, [0, 0.015, 0], [0, -0.085, 0.004], 0.076, 0.062);
-	d = blend(d, ellipsoid(x, y, z, [0, -0.1, 0.022], [0.07, 0.042, 0.08]), 0.02);
-	for (const toe of [-0.021, 0.021]) {
-		d = carve(d, lock(x, y, z, [toe, -0.075, 0.094], [toe, -0.12, 0.104], 0.0045, 0.0045), 0.008);
-	}
-	return Math.max(d, -y - 0.135);
-};
+const shin = facets(
+	[0, -0.045, 0.004],
+	[0.062, 0.12, 0.064],
+	directions([
+		[0.9, 1, 0],
+		[0, 7, 0.5]
+	]),
+	0.012
+);
+const paw = facets([0, -0.1, 0.02], [0.066, 0.045, 0.074], BROAD, 0.01);
 
-const paintLeg: Paint = (_x, y) => mix(FUR, CREAM, inside(y - 0.02));
+const leg: Field = (x, y, z) => Math.max(blend(shin(x, y, z), paw(x, y, z), 0.02), -y - 0.135);
+
+const paintLeg: Paint = (_x, y) => mix(FUR, CREAM, inside(y - 0.05));
 
 // --- Tail: four joints that overlap into one plume ---
-const TAIL_GIRTHS = [0.078, 0.118, 0.15, 0.142];
-const TAIL_BACK = -0.05;
+const TAIL_SPACING = 0.1;
+const TAIL_GIRTHS = [0.052, 0.085, 0.13, 0.142];
+const TAIL_SIDES = 7;
 
 function tailField(index: number): Field {
-	const girth = TAIL_GIRTHS[index];
+	const from = TAIL_GIRTHS[index];
 	const tip = index === TAIL_GIRTHS.length - 1;
+	const to = tip ? 0.075 : TAIL_GIRTHS[index + 1];
+	const length = tip ? 0.13 : TAIL_SPACING;
+	const slope = (to - from) / length;
+	const steep = Math.hypot(1, slope);
 	return (x, y, z) => {
-		let d = ellipsoid(x, y, z, [0, 0, TAIL_BACK], [girth, girth, tip ? 0.14 : 0.12]);
-		if (index < 2) return d;
-		for (let step = 0; step < 8; step++) {
-			const turn = ((step + index * 0.5) / 8) * Math.PI * 2;
-			const sx = Math.cos(turn) * girth;
-			const sy = Math.sin(turn) * girth;
-			const end = tip ? 0.3 : 0.62;
-			const a: Vec3 = [sx * 0.52, sy * 0.52, TAIL_BACK + 0.02];
-			const b: Vec3 = [sx * end, sy * end, TAIL_BACK - (tip ? 0.135 : 0.1)];
-			d = blend(d, lock(x, y, z, a, b, girth * 0.52, tip ? 0.045 : 0.05), 0.007);
+		const along = -z;
+		let d = tip ? along - length : along - length - to * 0.45;
+		d = -blend(-d, -(z - from * 0.45), 0.012);
+		for (let side = 0; side < TAIL_SIDES; side++) {
+			const turn = ((side + 0.5) / TAIL_SIDES) * Math.PI * 2;
+			const out = x * Math.sin(turn) + y * Math.cos(turn);
+			d = -blend(-d, -(out - from - slope * along) / steep, 0.012);
+			// Slanted shoulders round off both ends, inside the neighbouring joints.
+			const end = (out + along - length - to * 1.05) / Math.SQRT2;
+			const start = (out - along - from * 1.05) / Math.SQRT2;
+			d = -blend(-d, -Math.max(end, start), 0.012);
 		}
-		// One lock on the axis, so that the plume ends in a point instead of a dimple.
-		if (tip) d = blend(d, ellipsoid(x, y, z, [0, 0, TAIL_BACK - 0.13], [0.06, 0.06, 0.07]), 0.02);
 		return d;
 	};
 }
 
 function paintTail(index: number): Paint {
-	if (index === TAIL_GIRTHS.length - 1) return () => CREAM;
-	return (_x, _y, z) => mix(FUR, STRIPE, inside(Math.abs(z - TAIL_BACK + 0.004) - 0.024));
+	const last = TAIL_GIRTHS.length - 1;
+	if (index < last) return () => FUR;
+	return (x, y, z) => {
+		const turn = (Math.atan2(x, y) / Math.PI) * 2;
+		const zigzag = Math.abs((((turn % 1) + 1) % 1) - 0.5) * 0.07;
+		return mix(FUR, CREAM, inside(0.02 + zigzag + z));
+	};
 }
 
 // --- Surface nets ---
@@ -351,6 +368,55 @@ function finish(part: Part, positions: number[]) {
 	return { normals, colors };
 }
 
+// --- Fewer triangles: flat facets need only a few, painted edges keep theirs ---
+const MAX_ERROR = 0.003;
+const COLOUR_WEIGHT = 1.6;
+const NORMAL_WEIGHT = 0.25;
+
+function reduce(
+	indices: number[],
+	positions: number[],
+	{ normals, colors }: { normals: number[]; colors: number[] }
+) {
+	const count = positions.length / 3;
+	const attributes = new Float32Array(count * 6);
+	for (let vertex = 0; vertex < count; vertex++) {
+		for (let axis = 0; axis < 3; axis++) {
+			attributes[vertex * 6 + axis] = normals[vertex * 3 + axis];
+			attributes[vertex * 6 + 3 + axis] = colors[vertex * 3 + axis];
+		}
+	}
+	const weights = [NORMAL_WEIGHT, COLOUR_WEIGHT].flatMap((weight) => [weight, weight, weight]);
+	const [kept] = MeshoptSimplifier.simplifyWithAttributes(
+		new Uint32Array(indices),
+		new Float32Array(positions),
+		3,
+		attributes,
+		6,
+		weights,
+		null,
+		0,
+		MAX_ERROR
+	);
+	const ids = new Map<number, number>();
+	const packed = { positions: [], normals: [], colors: [], indices: [] } as Record<
+		'positions' | 'normals' | 'colors' | 'indices',
+		number[]
+	>;
+	for (const old of kept) {
+		let id = ids.get(old);
+		if (id === undefined) {
+			id = ids.size;
+			ids.set(old, id);
+			packed.positions.push(...positions.slice(old * 3, old * 3 + 3));
+			packed.normals.push(...normals.slice(old * 3, old * 3 + 3));
+			packed.colors.push(...colors.slice(old * 3, old * 3 + 3));
+		}
+		packed.indices.push(id);
+	}
+	return packed;
+}
+
 // --- Parts ---
 const parts: Part[] = [
 	{
@@ -360,6 +426,14 @@ const parts: Part[] = [
 		min: [-0.27, -0.24, -0.2],
 		max: [0.27, 0.3, 0.22],
 		cell: 0.0068
+	},
+	{
+		name: 'ruff',
+		field: ruff,
+		paint: () => CREAM,
+		min: [-0.25, -0.3, -0.16],
+		max: [0.25, 0.06, 0.24],
+		cell: 0.0075
 	},
 	{
 		name: 'body',
@@ -374,26 +448,31 @@ const parts: Part[] = [
 		field: leg,
 		paint: paintLeg,
 		min: [-0.1, -0.16, -0.1],
-		max: [0.1, 0.12, 0.13],
+		max: [0.1, 0.13, 0.13],
 		cell: 0.007
 	},
 	...TAIL_GIRTHS.map((_, index) => ({
 		name: `tail-${index}`,
 		field: tailField(index),
 		paint: paintTail(index),
-		min: [-0.21, -0.21, -0.27] as Vec3,
+		min: [-0.21, -0.21, -0.22] as Vec3,
 		max: [0.21, 0.21, 0.15] as Vec3,
-		cell: 0.01
+		cell: 0.0085
 	}))
 ];
 
+await MeshoptSimplifier.ready;
 const document = new Document();
 const buffer = document.createBuffer();
 const material = document.createMaterial('cat').setMetallicFactor(0).setRoughnessFactor(1);
 const scene = document.createScene();
 for (const part of parts) {
-	const { positions, indices } = sculpt(part);
-	const { normals, colors } = finish(part, positions);
+	const sculpted = sculpt(part);
+	const { positions, normals, colors, indices } = reduce(
+		sculpted.indices,
+		sculpted.positions,
+		finish(part, sculpted.positions)
+	);
 	const vec3 = (values: number[]) =>
 		document.createAccessor().setType('VEC3').setArray(new Float32Array(values)).setBuffer(buffer);
 	const primitive = document

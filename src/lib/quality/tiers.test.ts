@@ -4,7 +4,7 @@ import { TIERS, lowerTier, higherTier, tierSettings } from './tiers.ts';
 describe('tierSettings', () => {
 	it('keeps every tier equally sharp', () => {
 		for (const tier of TIERS) {
-			expect(tierSettings[tier]).toMatchObject({ maxPixelRatio: 3, shadowMapSize: 4096 });
+			expect(tierSettings[tier]).toMatchObject({ maxPixelRatio: 2, shadowMapSize: 2048 });
 		}
 	});
 

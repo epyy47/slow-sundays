@@ -30,13 +30,17 @@ export const ROOM_HALF = HALF;
 
 // --- Where the cat goes ---
 export const SPOTS = {
-	bowl: { x: -1.25, z: 3, faceX: -1.25, faceZ: 3.55 },
-	sofa: { x: -0.95, y: 0.63, z: -3.02 },
+	bowl: { x: -0.8, z: 2.78, faceX: -0.8, faceZ: 3.55 },
+	sofaEdge: { x: -0.6, z: -1.95 },
+	sofa: { x: -0.6, y: 0.68, z: -2.98 },
+	towerEdge: { x: 1.05, z: -1.4 },
 	towerLow: { x: 2.05, y: 1.33, z: -2.55 },
 	towerTop: { x: 3.22, y: 2.36, z: -3.22 },
+	boxEdge: { x: 1.48, z: 1 },
 	box: { x: 3, y: 0.06, z: 1 },
-	tunnelBack: { x: -3.2, z: -0.25 },
-	tunnelFront: { x: -3.2, z: 3.25 }
+	tunnelBack: { x: -3.2, z: -0.5 },
+	tunnelRest: { x: -3.2, y: 0.05, z: 2.1 },
+	tunnelFront: { x: -3.2, z: 3.35 }
 } as const;
 
 // --- Shell ---
@@ -163,16 +167,16 @@ export function buildShell(): BufferGeometry {
 // --- Sofa ---
 export function buildSofa(): BufferGeometry {
 	const parts = [
-		box(BLUE_DARK, [3.1, 0.34, 1.15], [-0.6, 0.34, -3.28], 0.12),
+		box(BLUE_DARK, [3.1, 0.34, 1.34], [-0.6, 0.34, -3.2], 0.12),
 		box(BLUE, [3.2, 1.2, 0.42], [-0.6, 0.82, -3.68], 0.18),
-		box(BLUE, [0.42, 0.78, 1.25], [-2.1, 0.56, -3.25], 0.18),
-		box(BLUE, [0.42, 0.78, 1.25], [0.9, 0.56, -3.25], 0.18),
-		box('#58b2ec', [1.28, 0.24, 0.95], [-1.25, 0.56, -3.12], 0.1),
-		box('#58b2ec', [1.28, 0.24, 0.95], [0.05, 0.56, -3.12], 0.1),
-		box('#4aa8e6', [1.24, 0.62, 0.24], [-1.25, 0.98, -3.46], 0.11, [-0.14, 0, 0]),
-		box('#4aa8e6', [1.24, 0.62, 0.24], [0.05, 0.98, -3.46], 0.11, [-0.14, 0, 0]),
-		box(YELLOW, [0.52, 0.52, 0.2], [-1.62, 0.93, -3.2], 0.09, [-0.26, 0.24, 0.1]),
-		box(RED, [0.5, 0.5, 0.2], [0.45, 0.92, -3.2], 0.09, [-0.28, -0.22, -0.12])
+		box(BLUE, [0.42, 0.78, 1.4], [-2.1, 0.56, -3.18], 0.18),
+		box(BLUE, [0.42, 0.78, 1.4], [0.9, 0.56, -3.18], 0.18),
+		box('#58b2ec', [1.28, 0.24, 1.12], [-1.25, 0.56, -3.04], 0.1),
+		box('#58b2ec', [1.28, 0.24, 1.12], [0.05, 0.56, -3.04], 0.1),
+		box('#4aa8e6', [1.24, 0.62, 0.24], [-1.25, 0.98, -3.56], 0.11, [-0.14, 0, 0]),
+		box('#4aa8e6', [1.24, 0.62, 0.24], [0.05, 0.98, -3.56], 0.11, [-0.14, 0, 0]),
+		box(YELLOW, [0.52, 0.52, 0.2], [-1.62, 0.93, -3.3], 0.09, [-0.26, 0.24, 0.1]),
+		box(RED, [0.5, 0.5, 0.2], [0.45, 0.92, -3.3], 0.09, [-0.28, -0.22, -0.12])
 	];
 	for (const x of [-2, 0.8])
 		for (const z of [-3.68, -2.82])
@@ -198,7 +202,7 @@ export function buildTower(): BufferGeometry {
 	const post = (x: number, z: number, low: number, high: number) => {
 		parts.push(tube(WOOD, [0.1, 0.1, high - low], [x, (low + high) / 2, z], { sides: 24 }));
 		for (let y = low + 0.05; y < high - 0.02; y += 0.062) {
-			parts.push(ring(ROPE, 0.112, 0.034, [x, y, z], [Math.PI / 2, 0, 0]));
+			parts.push(ring(ROPE, 0.112, 0.034, [x, y, z], [Math.PI / 2, 0, 0], 16, 5));
 		}
 	};
 	// Little house with a red roof
@@ -236,7 +240,7 @@ export function buildTower(): BufferGeometry {
 // --- Cardboard box ---
 export function buildCarton(): BufferGeometry {
 	const [x, z] = [SPOTS.box.x, SPOTS.box.z];
-	const [size, tall, thin] = [1.3, 0.62, 0.05];
+	const [size, tall, thin] = [1.5, 0.62, 0.05];
 	const half = size / 2;
 	return join([
 		box(CARD_DARK, [size, thin, size], [x, 0.03, z], 0.01),
@@ -266,7 +270,7 @@ export function buildTunnel(): { cloth: BufferGeometry; trim: BufferGeometry } {
 	const [from, to] = [0.35, 2.65];
 	const bands = 6;
 	const length = (to - from) / bands;
-	const radius = 0.6;
+	const radius = 0.76;
 	const turn: Triple = [Math.PI / 2, 0, 0];
 	const cloth: BufferGeometry[] = [];
 	const trim: BufferGeometry[] = [];
@@ -339,11 +343,11 @@ export function buildDecor(): BufferGeometry {
 			return [Math.cos(turn) * radius, Math.sin(turn) * radius + 0.35];
 		});
 	const parts = [
-		slab(CREAM, octagon(2.02), 0.05, 0.045, 0.02),
-		slab(TEAL, octagon(1.86), 0.05, 0.053, 0.02),
-		slab('#5bcabd', octagon(1.42), 0.05, 0.061, 0.02),
-		slab(CREAM, octagon(1.02), 0.05, 0.068, 0.02),
-		slab('#ffd9a0', octagon(0.92), 0.05, 0.075, 0.02)
+		slab(CREAM, octagon(2.02), 0.03, 0.01, 0.008),
+		slab(TEAL, octagon(1.86), 0.03, 0.015, 0.008),
+		slab('#5bcabd', octagon(1.42), 0.03, 0.02, 0.008),
+		slab(CREAM, octagon(1.02), 0.03, 0.025, 0.008),
+		slab('#ffd9a0', octagon(0.92), 0.03, 0.03, 0.008)
 	];
 
 	// Tall plant in the corner

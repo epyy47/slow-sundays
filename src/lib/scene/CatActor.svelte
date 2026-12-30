@@ -11,13 +11,14 @@
 	import { effectFor } from '#lib/effects/feedback.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
-	import BlobShadow from './BlobShadow.svelte';
 	import type { CatGeometry, EyeStyle } from './cat/geometry.ts';
 	import {
 		applyBreath,
+		applyCrouch,
 		applyEating,
 		applyLeap,
 		applyTailSway,
+		applyTuck,
 		applyWalk,
 		BLINK_MAX_SECONDS,
 		BLINK_MIN_SECONDS,
@@ -37,16 +38,17 @@
 	import { applyPose, buildCatRig } from './cat/rig.ts';
 	import { burst } from './particles.ts';
 	import {
+		CAT_RADIUS,
 		planActivity,
 		planIdle,
 		planLaser,
 		planToYarn,
-		yarnTarget,
 		type Spot,
 		type Step
 	} from './room/plans.ts';
 	import { onRoomRequest, type RoomRequest } from './room/requests.ts';
-	import { laser, rollYarn, yarn } from './room/toys.ts';
+	import { rugHeight } from './room/rug.ts';
+	import { cat as walker, kickYarn, laser, yarn, YARN_RADIUS } from './room/toys.ts';
 
 	interface Pin {
 		mode: Mode;
@@ -57,37 +59,56 @@
 		eyes?: EyeStyle;
 	}
 
+	interface Leap {
+		from: Spot;
+		crouch: number;
+		time: number;
+		seconds: number;
+		launch: number;
+	}
+
 	let { geometry, pin }: { geometry: CatGeometry; pin?: Pin } = $props();
 
 	// --- Movement ---
 	const START: Spot = { x: 0.1, y: 0, z: 0.6 };
 	const START_HEADING = Math.PI / 4;
 	const TURN_SPEED = 9;
-	const JUMP_SPEED = 3.4;
-	const JUMP_MIN_SECONDS = 0.42;
-	const JUMP_HEIGHT = 0.45;
-	const RUN_FROM = 2;
+	const ACCELERATION = 7;
+	const TURN_SLOWDOWN = 0.25;
+
+	// --- Jumping ---
+	const GRAVITY = 9;
+	const HOP = 0.32;
+	const CLEARANCE = 0.4;
+	const LEDGE = 0.4;
+	const BOX_RIM = 0.95;
+	const CROUCH_SECONDS = 0.22;
+	const LAND_SECONDS = 0.24;
+
+	// --- Yarn ---
+	const PAW_REACH = CAT_RADIUS + YARN_RADIUS + 0.06;
+	const KICK_REACH = PAW_REACH + 0.25;
+	const KICK_SPEED = 3.4;
+	const MAX_CHASES = 12;
 
 	// --- Model ---
 	const MODEL_SCALE = 1.95;
 	const HIT_WIDTH = 0.95;
 	const HIT_HEIGHT = 1.15;
-	const RUG_LIFT = 0.075;
-	const RUG_REACH = 1.75;
-	const RUG_Z = 0.35;
+	const IDLE_SHADOW_FRAMES = 3;
+	const TUCK_SPEED = 6;
 
 	// --- Feedback heights ---
 	const HEART_Y = 1.2;
 	const POP_Y = 0.55;
 
 	const cat = pets[0];
-	const { invalidate } = useThrelte();
+	const { invalidate, renderer } = useThrelte();
 
 	// --- Model parts ---
 	const rig = buildCatRig(untrack(() => geometry));
 	const root = new Group();
 	const turn = new Group();
-	const shadow = new Group();
 	turn.scale.setScalar(MODEL_SCALE);
 
 	// --- Hit box ---
@@ -98,13 +119,19 @@
 	const at: Spot = { ...START };
 	let steps: Step[] = [];
 	let mode: Mode = 'sit';
-	let eyes: EyeStyle = 'happy';
+	let eyes: EyeStyle = 'open';
 	let heading = START_HEADING;
 	let headingGoal = START_HEADING;
 	let stayed = 0;
 	let eating = 0;
-	let running = false;
-	let leap: { from: Spot; progress: number; seconds: number } | null = null;
+	let speed = 0;
+	let tucked = false;
+	let tuck = 0;
+	let chases = 0;
+	let landing = 0;
+	let leap: Leap | null = null;
+	let waiting: RoomRequest | null = null;
+	let shadowFrame = 0;
 	let pinned = false;
 
 	// --- Animation state ---
@@ -126,18 +153,20 @@
 	}
 
 	// --- Plans ---
-	// A cat that is up on something hops down before it does the next thing.
 	function start(plan: Step[], keepLaser = false) {
 		if (!keepLaser) laser.on = false;
 		stayed = 0;
+		chases = 0;
 		steps = plan;
-		if (at.y <= 0.02 || leap !== null) return;
-		const first = plan.find((step) => step.type === 'move');
-		if (first?.type === 'move') steps = [{ type: 'jump', to: first.to }, ...plan];
 	}
 
 	function request(event: RoomRequest) {
-		if (pinned || leap !== null) return;
+		if (pinned) return;
+		// A cat in the air lands first.
+		if (leap !== null) {
+			waiting = event;
+			return;
+		}
 		if (event.type === 'laser') {
 			laser.x = event.x;
 			laser.z = event.z;
@@ -161,12 +190,13 @@
 	// --- Frame steps ---
 	function stepPlan(delta: number) {
 		eating = 0;
-		running = false;
 		if (pinned) return;
+		tucked = false;
 		if (steps.length === 0) start(planIdle(at, Math.random));
 		const step = steps[0];
 		switch (step.type) {
 			case 'move':
+				tucked = step.tucked ?? false;
 				move(step.to, step.speed, delta);
 				return;
 			case 'jump':
@@ -174,29 +204,17 @@
 				return;
 			case 'stay':
 				mode = step.mode;
-				eyes = step.eyes ?? 'happy';
+				eyes = step.eyes ?? 'open';
+				tucked = step.tucked ?? false;
+				speed = 0;
 				if (step.face) face(step.face.x, step.face.z);
 				stayed += delta;
 				if (step.eating) eating = ease(Math.min(1, stayed * 3, (step.seconds - stayed) * 3));
 				if (stayed >= step.seconds) next();
 				return;
-			case 'kick': {
-				const reach = Math.hypot(yarn.x - at.x, yarn.z - at.z);
-				if (reach > 0.75) {
-					steps = [...planToYarn(at, yarn), { type: 'jump', to: besideYarn() }, ...steps];
-					return;
-				}
-				const target = yarnTarget(Math.random);
-				face(target.x, target.z);
-				rollYarn(target.x, target.z);
-				burst('toy', yarn.x, POP_Y, yarn.z);
-				next();
-				steps = [
-					{ type: 'stay', mode: 'sit', seconds: 0.75, face: target, eyes: 'open' },
-					...steps
-				];
+			case 'kick':
+				kick();
 				return;
-			}
 			case 'laserOff':
 				laser.on = false;
 				next();
@@ -207,10 +225,24 @@
 		}
 	}
 
-	function besideYarn(): Spot {
-		const away = Math.hypot(at.x - yarn.x, at.z - yarn.z) || 1;
-		const gap = Math.min(0.5, away) / away;
-		return { x: yarn.x + (at.x - yarn.x) * gap, y: 0, z: yarn.z + (at.z - yarn.z) * gap };
+	function kick() {
+		const away = Math.hypot(yarn.x - at.x, yarn.z - at.z);
+		if (away > KICK_REACH && chases < MAX_CHASES) {
+			chases++;
+			const chase = planToYarn(at, yarn, PAW_REACH);
+			if (chase.length > 0) {
+				steps = [...chase, ...steps];
+				return;
+			}
+		}
+		next();
+		if (away > KICK_REACH * 1.5) return;
+		// Bats it forward and a little to one side.
+		const turned = Math.atan2(yarn.x - at.x, yarn.z - at.z) + between(-0.6, 0.6);
+		face(yarn.x, yarn.z);
+		kickYarn(Math.sin(turned) * KICK_SPEED, Math.cos(turned) * KICK_SPEED);
+		burst('toy', yarn.x, POP_Y, yarn.z);
+		steps = [{ type: 'stay', mode: 'sit', seconds: 0.55 }, ...steps];
 	}
 
 	function next() {
@@ -218,11 +250,18 @@
 		stayed = 0;
 	}
 
-	function move(to: Spot, speed: number, delta: number) {
+	function headingGap(): number {
+		return Math.atan2(Math.sin(headingGoal - heading), Math.cos(headingGoal - heading));
+	}
+
+	function move(to: Spot, goal: number, delta: number) {
 		mode = 'walk';
-		running = speed > RUN_FROM;
-		eyes = running ? 'open' : 'happy';
+		eyes = 'open';
 		face(to.x, to.z);
+		// Slows down in a turn, so that she walks the way she looks.
+		const wanted = goal * Math.max(TURN_SLOWDOWN, Math.cos(headingGap()));
+		const change = ACCELERATION * delta;
+		speed += Math.min(change, Math.max(-change * 2, wanted - speed));
 		const distance = Math.hypot(to.x - at.x, to.z - at.z);
 		const length = speed * delta;
 		if (distance <= length) {
@@ -235,31 +274,45 @@
 		at.y += (to.y - at.y) * Math.min(1, length / distance);
 	}
 
+	// Leaves with the speed that takes her over the edge, then falls onto the landing spot.
 	function jump(to: Spot, delta: number) {
 		mode = 'walk';
-		eyes = 'open';
+		speed = 0;
 		if (leap === null) {
-			const reach = Math.hypot(to.x - at.x, to.y - at.y, to.z - at.z);
-			leap = {
-				from: { ...at },
-				progress: 0,
-				seconds: Math.max(JUMP_MIN_SECONDS, reach / JUMP_SPEED)
-			};
+			const drop = Math.abs(to.y - at.y);
+			const highest = Math.max(at.y, to.y);
+			const boxed = drop > 0.02 && drop < 0.3;
+			const top = boxed ? BOX_RIM : highest + (drop < 0.3 ? HOP : CLEARANCE);
+			const launch = Math.sqrt(2 * GRAVITY * (top - at.y));
+			const fall = Math.sqrt((2 * (top - to.y)) / GRAVITY);
+			leap = { from: { ...at }, crouch: 0, time: 0, seconds: launch / GRAVITY + fall, launch };
 			face(to.x, to.z);
 		}
-		leap.progress = Math.min(1, leap.progress + delta / leap.seconds);
-		const t = leap.progress;
-		at.x = leap.from.x + (to.x - leap.from.x) * t;
-		at.z = leap.from.z + (to.z - leap.from.z) * t;
-		at.y = leap.from.y + (to.y - leap.from.y) * t + 4 * t * (1 - t) * JUMP_HEIGHT;
+		if (leap.crouch < 1) {
+			leap.crouch = Math.min(1, leap.crouch + delta / CROUCH_SECONDS);
+			return;
+		}
+		leap.time = Math.min(leap.seconds, leap.time + delta);
+		const t = leap.time / leap.seconds;
+		// Goes up before it goes across to a high place, and across before it comes down from one.
+		const rise = to.y - leap.from.y;
+		const across = rise > LEDGE ? t ** 2.4 : rise < -LEDGE ? 1 - (1 - t) ** 2.4 : t;
+		at.x = leap.from.x + (to.x - leap.from.x) * across;
+		at.z = leap.from.z + (to.z - leap.from.z) * across;
+		at.y = leap.from.y + leap.launch * leap.time - (GRAVITY / 2) * leap.time ** 2;
 		if (t < 1) return;
 		Object.assign(at, to);
 		leap = null;
+		landing = 1;
 		next();
+		if (waiting === null) return;
+		const event = waiting;
+		waiting = null;
+		request(event);
 	}
 
 	function stepHeading(delta: number): boolean {
-		const apart = Math.atan2(Math.sin(headingGoal - heading), Math.cos(headingGoal - heading));
+		const apart = headingGap();
 		if (Math.abs(apart) < 0.001) return false;
 		heading += apart * Math.min(1, delta * TURN_SPEED);
 		return true;
@@ -277,8 +330,9 @@
 		return blinkOpenness(progress);
 	}
 
-	function rugLift(): number {
-		return Math.hypot(at.x, at.z - RUG_Z) < RUG_REACH ? RUG_LIFT : 0;
+	function crouch(): number {
+		if (leap !== null && leap.crouch < 1) return Math.sin((leap.crouch * Math.PI) / 2);
+		return landing > 0 ? Math.sin(landing * Math.PI) * 0.8 : 0;
 	}
 
 	useTask(
@@ -289,12 +343,23 @@
 			purrProgress = stepProgress(purrProgress, delta, PURR_SECONDS);
 			stepPlan(delta);
 			const turning = stepHeading(delta);
-			if (mode === 'walk' && eating === 0)
-				walkPhase += delta * WALK_CYCLE_SPEED * (running ? 1.6 : 1);
+			// The paws keep pace with the floor.
+			if (speed > 0) walkPhase += delta * WALK_CYCLE_SPEED * Math.min(1.7, speed / 1.15);
+			landing = Math.max(0, landing - delta / LAND_SECONDS);
+			const tucking = tucked ? 1 : 0;
+			const tuckBefore = tuck;
+			tuck += Math.min(delta * TUCK_SPEED, Math.max(-delta * TUCK_SPEED, tucking - tuck));
 			const blending = stepWeights(weights, mode, delta);
 			const blink = stepBlink();
 			const moving =
-				mode === 'walk' || blending || turning || blink < 1 || purring || ambient !== ambientShown;
+				mode === 'walk' ||
+				blending ||
+				turning ||
+				landing > 0 ||
+				tuck !== tuckBefore ||
+				blink < 1 ||
+				purring ||
+				ambient !== ambientShown;
 			if (!moving && !ambient && !stale) return;
 			ambientShown = ambient;
 			stale = false;
@@ -302,21 +367,25 @@
 			mixPoses(pose, weights);
 			const sleep = ease(weights[MODES.indexOf('sleep')]);
 			const walking = ease(weights[MODES.indexOf('walk')]);
-			if (leap !== null) applyLeap(pose, leap.progress);
+			const airborne = leap !== null && leap.crouch >= 1;
+			if (leap !== null && airborne) applyLeap(pose, leap.time / leap.seconds);
 			else if (eating > 0) applyEating(pose, time, eating);
-			else applyWalk(pose, walkPhase, pinned ? 0 : walking);
+			else applyWalk(pose, walkPhase, speed > 0 ? walking : 0);
+			applyCrouch(pose, crouch());
 			if (ambient) {
 				applyBreath(pose, time, sleep);
-				applyTailSway(pose, time, sleep);
+				applyTailSway(pose, time, Math.max(sleep, tuck));
 			}
+			applyTuck(pose, mode, ease(tuck));
 			applyPose(rig, pose, blink, purrProgress === null ? 0 : purrSquash(purrProgress), eyes);
 
-			const lift = at.y <= 0.02 ? rugLift() : 0;
+			const lift = at.y <= 0.02 || leap !== null ? rugHeight(at.x, at.z) : 0;
 			root.position.set(at.x, at.y + lift, at.z);
 			turn.rotation.y = heading;
-			shadow.rotation.y = heading;
-			shadow.visible = leap === null;
-			shadow.scale.set(pose.shadow[0] * MODEL_SCALE, 1, pose.shadow[2] * MODEL_SCALE);
+			walker.at = at.y < 0.1 && !airborne ? { x: at.x, z: at.z, radius: CAT_RADIUS } : null;
+			// Breathing barely moves the shadow, so a resting cat redraws it less often.
+			shadowFrame = moving ? 0 : (shadowFrame + 1) % IDLE_SHADOW_FRAMES;
+			if (shadowFrame === 0) renderer.shadowMap.needsUpdate = true;
 			invalidate();
 		},
 		{ autoInvalidate: false }
@@ -359,7 +428,7 @@
 		}
 		pinned = true;
 		mode = pin.mode;
-		eyes = pin.eyes ?? 'happy';
+		eyes = pin.eyes ?? 'open';
 		Object.assign(at, { x: pin.x, y: pin.y ?? 0, z: pin.z });
 		heading = pin.heading ?? 0;
 		headingGoal = heading;
@@ -370,6 +439,7 @@
 
 	onDestroy(() => {
 		laser.on = false;
+		walker.at = null;
 		hitGeometry.dispose();
 		hitMaterial.dispose();
 	});
@@ -385,11 +455,6 @@
 		dispose={false}
 		onclick={tap}
 	/>
-
-	<!-- Shadow -->
-	<T is={shadow} dispose={false}>
-		<BlobShadow radius={1} />
-	</T>
 
 	<!-- Model -->
 	<T is={turn} dispose={false}>

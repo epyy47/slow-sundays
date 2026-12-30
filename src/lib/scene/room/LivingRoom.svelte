@@ -18,6 +18,7 @@
 	} from './furniture.ts';
 	import { palette } from '../palette.ts';
 	import Laser from './Laser.svelte';
+	import type { Triple } from './shapes.ts';
 	import { requestRoom } from './requests.ts';
 	import Yarn from './Yarn.svelte';
 
@@ -31,12 +32,23 @@
 	const tunnel = buildTunnel();
 	const still = { shell: buildShell(), decor: buildDecor(), shadow: buildFloorShadow() };
 	const usable = [
-		{ id: 'sofa', geometry: buildSofa(), material },
-		{ id: 'tower', geometry: buildTower(), material },
-		{ id: 'box', geometry: buildCarton(), material },
-		{ id: 'bowl', geometry: buildBowls(), material },
-		{ id: 'tunnel', geometry: tunnel.cloth, material: clothMaterial },
-		{ id: 'tunnel', geometry: tunnel.trim, material }
+		{ geometry: buildSofa(), material },
+		{ geometry: buildTower(), material },
+		{ geometry: buildCarton(), material },
+		{ geometry: buildBowls(), material },
+		{ geometry: tunnel.cloth, material: clothMaterial },
+		{ geometry: tunnel.trim, material }
+	];
+
+	// Plain boxes take the taps. A test against the real shapes runs on every finger move, and it
+	// goes through all their triangles.
+	const targets: { id: string; at: Triple; size: Triple }[] = [
+		{ id: 'sofa', at: [-0.6, 0.7, -3.2], size: [3.4, 1.4, 1.4] },
+		{ id: 'tower', at: [2.05, 0.7, -2.5], size: [1.05, 1.4, 1.05] },
+		{ id: 'tower', at: [3.15, 1.25, -3.15], size: [1.5, 2.5, 1.5] },
+		{ id: 'box', at: [3, 0.38, 1], size: [1.9, 0.76, 1.9] },
+		{ id: 'bowl', at: [-0.44, 0.15, 3.55], size: [1.62, 0.3, 0.82] },
+		{ id: 'tunnel', at: [-3.2, 0.76, 1.5], size: [1.55, 1.55, 2.4] }
 	];
 
 	function tapFurniture(event: IntersectionEvent<MouseEvent>, id: string) {
@@ -80,8 +92,17 @@
 		castShadow
 		receiveShadow
 		dispose={false}
-		onclick={(event: IntersectionEvent<MouseEvent>) => tapFurniture(event, entry.id)}
 	/>
+{/each}
+{#each targets as target (target.at.join())}
+	<T.Mesh
+		position={target.at}
+		visible={false}
+		onclick={(event: IntersectionEvent<MouseEvent>) => tapFurniture(event, target.id)}
+	>
+		<T.BoxGeometry args={target.size} />
+		<T.MeshBasicMaterial />
+	</T.Mesh>
 {/each}
 <Yarn {material} />
 <Laser />

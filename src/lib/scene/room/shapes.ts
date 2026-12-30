@@ -88,9 +88,16 @@ export function cone(
 	return faceted(finish(new ConeGeometry(radius, height, sides), colour, { at, turn }));
 }
 
-export function ring(colour: string, radius: number, thickness: number, at: Triple, turn?: Triple) {
-	const around = Math.round(20 + radius * 50);
-	return finish(new TorusGeometry(radius, thickness, thickness > 0.04 ? 10 : 6, around), colour, {
+export function ring(
+	colour: string,
+	radius: number,
+	thickness: number,
+	at: Triple,
+	turn?: Triple,
+	around = Math.round(20 + radius * 50),
+	sides = thickness > 0.04 ? 10 : 6
+) {
+	return finish(new TorusGeometry(radius, thickness, sides, around), colour, {
 		at,
 		turn
 	});

@@ -1,7 +1,15 @@
 import type { Activity } from '#lib/content/room.ts';
-import { blockedAreas, room } from '#lib/content/room.ts';
-import { tileToWorld, type GroundPoint } from '#lib/core/grid.ts';
-import { findPath, freeTiles, nearestFree, worldToTile } from '#lib/core/path.ts';
+import { obstacles, room } from '#lib/content/room.ts';
+import { gridBounds, tileToWorld, type GroundPoint } from '#lib/core/grid.ts';
+import {
+	findPath,
+	freeTiles,
+	isClear,
+	nearestFree,
+	straighten,
+	tileAt,
+	worldToTile
+} from '#lib/core/path.ts';
 import type { EyeStyle } from '../cat/geometry.ts';
 import type { Mode } from '../cat/poses.ts';
 import { SPOTS } from './furniture.ts';
@@ -12,7 +20,7 @@ export interface Spot extends GroundPoint {
 
 // One thing the cat does after another.
 export type Step =
-	| { type: 'move'; to: Spot; speed: number }
+	| { type: 'move'; to: Spot; speed: number; tucked?: boolean }
 	| { type: 'jump'; to: Spot }
 	| {
 			type: 'stay';
@@ -21,135 +29,191 @@ export type Step =
 			face?: GroundPoint;
 			eyes?: EyeStyle;
 			eating?: boolean;
+			// Keeps the tail in line with the body, for tight places.
+			tucked?: boolean;
 	  }
 	| { type: 'kick' }
 	| { type: 'laserOff' }
 	| { type: 'reward'; id: string };
 
+interface Plan {
+	steps: Step[];
+	// Where the steps leave the cat.
+	end: GroundPoint;
+}
+
+export const CAT_RADIUS = 0.42;
+const REST_RADIUS = 0.85;
 const WALK = 1.15;
 const RUN = 3;
 const FRONT: GroundPoint = { x: 9, z: 9 };
+const ON_FLOOR = 0.045;
 
-const free = freeTiles(room, blockedAreas);
+const bounds = gridBounds(room);
+const free = freeTiles(room, CAT_RADIUS, obstacles);
+const roomy = freeTiles(room, REST_RADIUS, obstacles)
+	.map((open, index) => (open ? tileToWorld(room, tileAt(room, index)) : null))
+	.filter((point) => point !== null);
 
-function ground(point: GroundPoint): Spot {
-	return { x: point.x, y: 0, z: point.z };
+function ground({ x, z }: GroundPoint): Spot {
+	return { x, y: 0, z };
 }
 
-function randomFree(random: () => number, centre?: GroundPoint, reach = Infinity): GroundPoint {
-	const options = free
-		.map((open, index) => ({ open, index }))
-		.filter(({ open }) => open)
-		.map(({ index }) =>
-			tileToWorld(room, { column: index % room.columns, row: Math.floor(index / room.columns) })
-		)
-		.filter(
-			(point) =>
-				Math.max(Math.abs(point.x), Math.abs(point.z)) < 3.4 &&
-				(centre === undefined || Math.hypot(point.x - centre.x, point.z - centre.z) < reach)
-		);
-	return options[Math.floor(random() * options.length)];
+function clear(point: GroundPoint): boolean {
+	return isClear(point, CAT_RADIUS, bounds, obstacles);
+}
+
+export function nearestClear(point: GroundPoint): GroundPoint {
+	return clear(point)
+		? point
+		: tileToWorld(room, nearestFree(room, free, worldToTile(room, point)));
 }
 
 export function walkTo(from: GroundPoint, to: GroundPoint, speed = WALK): Step[] {
 	const start = nearestFree(room, free, worldToTile(room, from));
 	const goal = nearestFree(room, free, worldToTile(room, to));
 	const tiles = findPath(room, free, start, goal) ?? [];
-	return tiles.map((tile) => ({ type: 'move', to: ground(tileToWorld(room, tile)), speed }));
+	const route = tiles.slice(0, -1).map((tile) => tileToWorld(room, tile));
+	const points = straighten([from, ...route, nearestClear(to)], clear);
+	return points.slice(1).map((point) => ({ type: 'move', to: ground(point), speed }));
 }
 
-export function planLaser(from: GroundPoint, dot: GroundPoint): Step[] {
+// --- Down to the floor, the way she came ---
+function leave(at: Spot): Plan {
+	const jump = (to: Spot): Step => ({ type: 'jump', to });
+	if (at.y > SPOTS.towerLow.y + 0.1) {
+		const end = SPOTS.towerEdge;
+		return { steps: [jump(SPOTS.towerLow), jump(ground(end))], end };
+	}
+	if (at.y > SPOTS.sofa.y + 0.1) {
+		return { steps: [jump(ground(SPOTS.towerEdge))], end: SPOTS.towerEdge };
+	}
+	if (at.y > ON_FLOOR && at.x < 0 && at.y > 0.3) {
+		return { steps: [jump(ground(SPOTS.sofaEdge))], end: SPOTS.sofaEdge };
+	}
+	if (at.y > ON_FLOOR && at.x > 0) {
+		return { steps: [jump(ground(SPOTS.boxEdge))], end: SPOTS.boxEdge };
+	}
+	if (!clear(at) && at.x < -2.6 && at.z < SPOTS.tunnelFront.z) {
+		const end = at.z > 1.2 ? SPOTS.tunnelFront : SPOTS.tunnelBack;
+		return { steps: [{ type: 'move', to: ground(end), speed: WALK, tucked: true }], end };
+	}
+	return { steps: [], end: at };
+}
+
+function after(at: Spot, next: (from: GroundPoint) => Step[]): Step[] {
+	const { steps, end } = leave(at);
+	return [...steps, ...next(end)];
+}
+
+export function planLaser(at: Spot, dot: GroundPoint): Step[] {
+	const target = nearestClear(dot);
+	return after(at, (from) => {
+		const run = walkTo(from, target, RUN);
+		const far = Math.hypot(target.x - from.x, target.z - from.z);
+		return [
+			...run.slice(0, -1),
+			...pounce(run.length > 1 ? endOf(run.slice(0, -1), from) : from, target, far),
+			{ type: 'laserOff' },
+			{ type: 'stay', mode: 'sit', seconds: 1.6, eyes: 'open' }
+		];
+	});
+}
+
+function endOf(steps: Step[], from: GroundPoint): GroundPoint {
+	const last = steps.at(-1);
+	return last?.type === 'move' ? last.to : from;
+}
+
+// Runs most of the way, then jumps the last bit.
+const POUNCE = 0.9;
+function pounce(from: GroundPoint, to: GroundPoint, far: number): Step[] {
+	const left = Math.hypot(to.x - from.x, to.z - from.z);
+	if (far < 0.2 || left < 0.05) return [];
+	if (left <= POUNCE) return [{ type: 'jump', to: ground(to) }];
+	const t = 1 - POUNCE / left;
+	const mid = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
 	return [
-		...walkTo(from, dot, RUN),
-		{ type: 'jump', to: ground(nearestPoint(dot)) },
-		{ type: 'laserOff' },
-		{ type: 'stay', mode: 'sit', seconds: 1.6, eyes: 'open' }
+		{ type: 'move', to: ground(mid), speed: RUN },
+		{ type: 'jump', to: ground(to) }
 	];
 }
 
-function nearestPoint(point: GroundPoint): GroundPoint {
-	return tileToWorld(room, nearestFree(room, free, worldToTile(room, point)));
-}
-
-export function yarnTarget(random: () => number): GroundPoint {
-	return randomFree(random, { x: 0, z: 0.9 }, 2.4);
-}
-
-export function planIdle(from: GroundPoint, random: () => number): Step[] {
+export function planIdle(at: Spot, random: () => number): Step[] {
 	const sleepy = random() < 0.25;
-	return [
-		...walkTo(from, randomFree(random, from, 3.2)),
-		{
-			type: 'stay',
-			mode: sleepy ? 'sleep' : 'sit',
-			seconds: sleepy ? 12 + random() * 8 : 4 + random() * 4,
-			face: FRONT
-		}
-	];
+	return after(at, (from) => {
+		const near = roomy.filter((point) => Math.hypot(point.x - from.x, point.z - from.z) < 3);
+		const options = near.length > 0 ? near : roomy;
+		return [
+			...walkTo(from, options[Math.floor(random() * options.length)]),
+			{
+				type: 'stay',
+				mode: sleepy ? 'sleep' : 'sit',
+				seconds: sleepy ? 12 + random() * 8 : 4 + random() * 4,
+				face: FRONT
+			}
+		];
+	});
 }
 
 const plans: Record<Activity, (from: GroundPoint, reward: Step[]) => Step[]> = {
-	eat: (from, reward) => [
-		...walkTo(from, SPOTS.bowl),
+	eat: (from, reward) => {
+		const bowl = { x: SPOTS.bowl.faceX, z: SPOTS.bowl.faceZ };
+		return [
+			...walkTo(from, { x: SPOTS.bowl.x, z: 2.2 }),
+			{ type: 'move', to: ground(SPOTS.bowl), speed: WALK },
+			...reward,
+			{ type: 'stay', mode: 'walk', seconds: 5, eating: true, face: bowl },
+			{ type: 'stay', mode: 'sit', seconds: 2.5, eyes: 'happy', face: bowl }
+		];
+	},
+	nap: (from, reward) => [
+		...walkTo(from, SPOTS.sofaEdge),
+		{ type: 'jump', to: SPOTS.sofa },
+		...reward,
+		{ type: 'stay', mode: 'sit', seconds: 1.4, face: { x: 2, z: 9 } },
+		{ type: 'stay', mode: 'sleep', seconds: 14, face: { x: 2, z: 9 } }
+	],
+	climb: (from, reward) => [
+		...walkTo(from, SPOTS.towerEdge),
+		{ type: 'jump', to: SPOTS.towerLow },
+		{ type: 'stay', mode: 'sit', seconds: 0.6, tucked: true, face: SPOTS.towerTop },
+		{ type: 'jump', to: SPOTS.towerTop },
+		...reward,
+		{ type: 'stay', mode: 'sit', seconds: 10, eyes: 'happy', tucked: true, face: FRONT }
+	],
+	hide: (from, reward) => [
+		...walkTo(from, SPOTS.boxEdge, RUN * 0.8),
+		{ type: 'jump', to: SPOTS.box },
+		...reward,
+		{ type: 'stay', mode: 'sit', seconds: 9, tucked: true, face: FRONT }
+	],
+	tunnel: (from, reward) => [
+		...walkTo(from, SPOTS.tunnelBack),
+		{ type: 'move', to: SPOTS.tunnelRest, speed: WALK, tucked: true },
 		...reward,
 		{
 			type: 'stay',
-			mode: 'walk',
-			seconds: 5,
-			eating: true,
-			face: { x: SPOTS.bowl.faceX, z: SPOTS.bowl.faceZ }
-		},
-		{ type: 'stay', mode: 'sit', seconds: 2.5, face: FRONT }
-	],
-	nap: (from, reward) => {
-		const edge = { x: SPOTS.sofa.x, z: -2.2 };
-		return [
-			...walkTo(from, edge),
-			{ type: 'jump', to: SPOTS.sofa },
-			...reward,
-			{ type: 'stay', mode: 'sit', seconds: 1.4, face: FRONT },
-			{ type: 'stay', mode: 'sleep', seconds: 14, face: FRONT },
-			{ type: 'jump', to: ground(nearestPoint(edge)) }
-		];
-	},
-	climb: (from, reward) => {
-		const edge = { x: 1.2, z: -2 };
-		return [
-			...walkTo(from, edge),
-			{ type: 'jump', to: SPOTS.towerLow },
-			{ type: 'stay', mode: 'sit', seconds: 0.5, eyes: 'open' },
-			{ type: 'jump', to: SPOTS.towerTop },
-			...reward,
-			{ type: 'stay', mode: 'sit', seconds: 10, face: FRONT },
-			{ type: 'jump', to: SPOTS.towerLow },
-			{ type: 'jump', to: ground(nearestPoint(edge)) }
-		];
-	},
-	hide: (from, reward) => {
-		const edge = { x: 1.6, z: 1 };
-		return [
-			...walkTo(from, edge, RUN * 0.8),
-			{ type: 'jump', to: SPOTS.box },
-			...reward,
-			{ type: 'stay', mode: 'sit', seconds: 9, face: FRONT, eyes: 'open' },
-			{ type: 'jump', to: ground(nearestPoint(edge)) }
-		];
-	},
-	tunnel: (from, reward) => [
-		...walkTo(from, SPOTS.tunnelBack),
-		{ type: 'move', to: ground(SPOTS.tunnelBack), speed: WALK },
-		{ type: 'move', to: { x: SPOTS.tunnelBack.x, y: 0.03, z: 2.2 }, speed: WALK },
-		...reward,
-		{ type: 'stay', mode: 'sleep', seconds: 6, eyes: 'open', face: { x: 0, z: 9 } },
-		{ type: 'move', to: ground(SPOTS.tunnelFront), speed: RUN }
+			mode: 'sleep',
+			seconds: 6,
+			eyes: 'open',
+			tucked: true,
+			face: { x: SPOTS.tunnelRest.x, z: 9 }
+		}
 	],
 	chase: (_from, reward) => [...reward, { type: 'kick' }, { type: 'kick' }, { type: 'kick' }]
 };
 
-export function planActivity(activity: Activity, from: GroundPoint, reward: Step[]): Step[] {
-	return plans[activity](from, reward);
+export function planActivity(activity: Activity, at: Spot, reward: Step[]): Step[] {
+	return after(at, (from) => plans[activity](from, reward));
 }
 
-export function planToYarn(from: GroundPoint, ball: GroundPoint): Step[] {
-	return walkTo(from, ball, RUN);
+// Up to the ball, stopping one paw away from it.
+export function planToYarn(from: GroundPoint, ball: GroundPoint, gap: number): Step[] {
+	const away = Math.hypot(from.x - ball.x, from.z - ball.z) || 1;
+	const beside = {
+		x: ball.x + ((from.x - ball.x) / away) * gap,
+		z: ball.z + ((from.z - ball.z) / away) * gap
+	};
+	return walkTo(from, beside, RUN);
 }

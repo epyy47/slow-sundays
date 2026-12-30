@@ -3,9 +3,11 @@ import {
 	type BufferGeometry,
 	CatmullRomCurve3,
 	Color,
-	type Mesh,
+	Mesh,
 	MeshLambertMaterial,
 	type Object3D,
+	Quaternion,
+	Raycaster,
 	SphereGeometry,
 	TubeGeometry,
 	Vector3
@@ -19,16 +21,14 @@ export const TAIL_SPACING = 0.1;
 export const TAIL_COUNT = 4;
 
 // --- Face ---
-const INK = new Color('#4a2412');
-const NOSE = new Color('#c9413c');
-const GLINT = new Color('#ffffff');
-const EYE_X = 0.092;
-const EYE_Y = 0.018;
-const EYE_WIDTH = 0.034;
+const INK = new Color('#5a2f17');
+const EYE_X = 0.078;
+const EYE_Y = 0.0;
+const EYE_WIDTH = 0.03;
 const EYE_ARCH = 0.021;
-const LINE = 0.0078;
-const FACE_RADII: Triple = [0.214, 0.155, 0.163];
-const FACE_LIFT = 0.004;
+const LINE = 0.0068;
+const EYE_RADII: Triple = [0.0235, 0.0265, 0.007];
+const FACE_LIFT = 0.002;
 
 export type EyeStyle = 'open' | 'happy' | 'sleep';
 
@@ -36,6 +36,7 @@ export interface CatGeometry {
 	body: BufferGeometry;
 	head: BufferGeometry;
 	face: BufferGeometry;
+	ruff: BufferGeometry;
 	eyes: Record<EyeStyle, BufferGeometry>;
 	leg: BufferGeometry;
 	tail: BufferGeometry[];
@@ -52,9 +53,19 @@ function paint(geometry: BufferGeometry, color: Color): BufferGeometry {
 	return geometry;
 }
 
-function onFace(x: number, y: number): Vector3 {
-	const depth = Math.sqrt(Math.max(0, 1 - (x / FACE_RADII[0]) ** 2 - (y / FACE_RADII[1]) ** 2));
-	return new Vector3(x, y, depth * FACE_RADII[2] + FACE_LIFT);
+// Finds the front of the head, so that the face sits on the facets.
+type FacePoint = (x: number, y: number) => { point: Vector3; normal: Vector3 };
+
+function faceOf(head: BufferGeometry): FacePoint {
+	const mesh = new Mesh(head);
+	const ray = new Raycaster();
+	const inward = new Vector3(0, 0, -1);
+	return (x, y) => {
+		ray.set(new Vector3(x, y, 1), inward);
+		const hit = ray.intersectObject(mesh, false)[0];
+		if (hit?.normal === undefined || hit.normal === null) throw new Error('The cat has no face');
+		return { point: hit.point.addScaledVector(hit.normal, FACE_LIFT), normal: hit.normal };
+	};
 }
 
 function line(points: Vector3[], width = LINE): BufferGeometry {
@@ -63,11 +74,6 @@ function line(points: Vector3[], width = LINE): BufferGeometry {
 		paint(new SphereGeometry(width, 10, 8).translate(end.x, end.y, end.z), INK)
 	);
 	return merge([paint(new TubeGeometry(curve, 24, width, 8), INK), ...ends]);
-}
-
-function ball(color: Color, at: Vector3, radii: Triple): BufferGeometry {
-	const geometry = new SphereGeometry(1, 24, 16).scale(...radii).translate(at.x, at.y, at.z);
-	return paint(geometry, color);
 }
 
 function merge(parts: BufferGeometry[]): BufferGeometry {
@@ -81,36 +87,33 @@ function bothSides(build: (side: number) => BufferGeometry[]): BufferGeometry {
 }
 
 // --- Eyes ---
-function archedEye(side: number, arch: number): BufferGeometry {
-	const points = [-1, -0.55, 0, 0.55, 1].map((t) =>
-		onFace(side * EYE_X + t * EYE_WIDTH, EYE_Y + arch * (1 - t * t))
+function archedEye(onFace: FacePoint, side: number, arch: number): BufferGeometry {
+	const points = [-1, -0.55, 0, 0.55, 1].map(
+		(t) => onFace(side * EYE_X + t * EYE_WIDTH, EYE_Y + arch * (1 - t * t)).point
 	);
 	return line(points);
 }
 
-function openEye(side: number): BufferGeometry[] {
-	const at = onFace(side * EYE_X, EYE_Y + 0.008);
-	const glint = at.clone().add(new Vector3(0.008, 0.012, 0.0095));
-	return [ball(INK, at, [0.0235, 0.029, 0.0105]), ball(GLINT, glint, [0.0072, 0.0082, 0.004])];
+function openEye(onFace: FacePoint, side: number): BufferGeometry {
+	const { point, normal } = onFace(side * EYE_X, EYE_Y);
+	const facing = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal);
+	const eye = new SphereGeometry(1, 20, 10).scale(...EYE_RADII).applyQuaternion(facing);
+	return paint(eye.translate(point.x, point.y, point.z), INK);
 }
 
-// --- Nose and mouth ---
-function buildFace(): BufferGeometry {
-	const mouth = (side: number) =>
+// --- Mouth ---
+function buildFace(onFace: FacePoint): BufferGeometry {
+	const curl = (side: number) =>
 		line(
 			[
-				new Vector3(0, -0.044, 0.1885),
-				new Vector3(side * 0.004, -0.055, 0.1885),
-				new Vector3(side * 0.018, -0.063, 0.1875),
-				new Vector3(side * 0.034, -0.053, 0.186)
-			],
-			LINE * 0.55
+				[0, -0.034],
+				[side * 0.004, -0.045],
+				[side * 0.016, -0.051],
+				[side * 0.028, -0.043]
+			].map(([x, y]) => onFace(x, y).point),
+			LINE * 0.72
 		);
-	return merge([
-		ball(NOSE, new Vector3(0, -0.031, 0.183), [0.0185, 0.013, 0.011]),
-		mouth(-1),
-		mouth(1)
-	]);
+	return merge([curl(-1), curl(1)]);
 }
 
 // --- Model ---
@@ -126,17 +129,20 @@ export function buildCatGeometry(model: Object3D): CatGeometry {
 	const head = partOf(model, 'head');
 	const leg = partOf(model, 'leg');
 	const tail = Array.from({ length: TAIL_COUNT }, (_, index) => partOf(model, `tail-${index}`));
-	const face = buildFace();
+	const ruff = partOf(model, 'ruff');
+	const onFace = faceOf(head);
+	const face = buildFace(onFace);
 	const eyes: Record<EyeStyle, BufferGeometry> = {
-		open: bothSides(openEye),
-		happy: bothSides((side) => [archedEye(side, EYE_ARCH)]),
-		sleep: bothSides((side) => [archedEye(side, -EYE_ARCH * 0.7)])
+		open: bothSides((side) => [openEye(onFace, side)]),
+		happy: bothSides((side) => [archedEye(onFace, side, EYE_ARCH)]),
+		sleep: bothSides((side) => [archedEye(onFace, side, -EYE_ARCH * 0.7)])
 	};
 	const material = new MeshLambertMaterial({ vertexColors: true });
-	const all = [body, head, face, leg, ...tail, ...Object.values(eyes)];
+	const all = [body, head, ruff, face, leg, ...tail, ...Object.values(eyes)];
 	return {
 		body,
 		head,
+		ruff,
 		face,
 		eyes,
 		leg,

@@ -31,7 +31,7 @@
 	<Quality />
 	<Background color={palette.water} />
 	<CameraRig {bounds} fit={FIRST_VIEW} focusY={FOCUS_Y} />
-	<Lights reach={SHADOW_REACH} sunAt={SUN} bounce={palette.plaster} />
+	<Lights staticShadows reach={SHADOW_REACH} sunAt={SUN} bounce={palette.plaster} />
 	<Particles />
 	{#if session.status === 'playing' && session.state !== null}
 		<LivingRoom />

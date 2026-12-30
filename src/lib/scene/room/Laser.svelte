@@ -3,7 +3,7 @@
 	import { Group } from 'three';
 	import { laser } from './toys.ts';
 
-	const LIFT = 0.085;
+	const LIFT = 0.04;
 	const PULSE_SPEED = 14;
 
 	const { invalidate } = useThrelte();

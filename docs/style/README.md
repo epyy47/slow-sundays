@@ -2,16 +2,11 @@
 
 ## Cat house
 
-![Sundae sploots on a rug in a sunny room, with three close-ups below](sundae-room.webp)
+The living room uses the look of the style sheet below: bright colours, chunky shapes, a room on a slab and a plain teal background.
 
-This image is the target for the cat house game in `docs/PLAN.md`. A Blender script made it, with no hand modelling. It is a still image that took minutes to calculate, so the game has to come close to it with faster methods.
-
-### Rules
-
-- Light: warm late sun through one window, soft shadows, and dust in the sun.
-- Shapes: round, soft and slightly oversized. No sharp corners.
-- Colours: warm cream and wood for the room, with teal, rose and mustard for the objects. Sundae is the darkest and most detailed thing in the room.
-- Sundae: section 2 of the plan lists the features that each model must have.
+- Room: `src/lib/scene/room/furniture.ts` holds the shapes and the colours.
+- Sundae: broad flat facets with soft edges, in orange and cream. One simple ruff, dot eyes, a small mouth, and no stripes. This replaces the striped cat of the style sheet.
+- Light: one warm sun from the front left, so that the shadows fall where the player sees them. Each shadow has a clear edge.
 
 ## Farm (previous game)
 

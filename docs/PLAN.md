@@ -2,9 +2,9 @@
 
 Slow Sundays is a calm 3D game for the browser about one cat, Sundae, in one cosy room. The player watches Sundae, feeds her, strokes her, plays with her and finds her when she hides. There is no way to lose.
 
-Status: the owner chose this direction on 2026-12-29. It replaces the farm game. Stage 0 is in review, and the next stage is Stage 1: Renderer test.
+Status: the owner chose this direction on 2026-12-29 and set the look on 2026-12-30: the style sheet of the farm game, moved indoors. It replaces the farm game. The first version of the living room is in the game (Stage 1).
 
-The farm game is complete up to its Stage 3 at commit `07d2cad`. Its plan is in the git history of this file. The farm code stays in the repo until Stage 6 removes it.
+The farm game is complete up to its Stage 3 at commit `07d2cad`. Its plan is in the git history of this file. The farm code stays in the repo until Stage 4 removes it.
 
 ## 1. Decisions
 
@@ -15,21 +15,21 @@ Decisions 1 to 6 come from the owner. The others are the working plan and can ch
 | 1 | Hero | One cat, Sundae. She is based on the owner's cat. |
 | 2 | World | One room in a house. The farm goes completely, with its crops, coins and selling. |
 | 3 | Purpose | A free public showcase first. |
-| 4 | Look | Smooth, polished and stylised, with some cuteness and quirkiness. Not realistic. |
+| 4 | Look | The bright, chunky low-poly look of `docs/style/style-sheet.webp`. Cute, not realistic. |
 | 5 | Mood | Calm. |
-| 6 | Asset creation | Code first. Scripts make the models and the light. The owner reviews pictures and does not need to use Blender. |
+| 6 | Asset creation | Code only. The room is built from simple shapes at run time, and a script makes the cat. The owner reviews the running game. |
 | 7 | Platform | Mobile-first web, portrait first. The game also works on desktop, with more effects on stronger devices. |
 | 8 | App base | SvelteKit as a static SPA with TypeScript, and Threlte with Three.js for the 3D scene. |
-| 9 | Renderer | Three.js `WebGPURenderer` with its WebGL 2 fallback, if it passes Stage 1. If not, the current WebGL renderer stays. |
-| 10 | Light | The light of the room is calculated once by a script and saved in textures. Moving objects get a light and a soft shadow at run time. |
-| 11 | 3D tools | Blender runs from Python scripts (`bpy`) with no window. Bloodshot gets one trial against Blender, for the cat tower, in Stage 2. |
-| 12 | Cat model | A ready-made animated cat tests the renderer and the movement. A scripted Sundae replaces it in Stage 3. An animator is an option only if she still moves stiffly after several rounds. |
-| 13 | Fur | Short layered fur at run time (shell fur), if it passes Stage 1. If not, sculpted fur shapes with a painted coat. |
+| 9 | Renderer | The Three.js WebGL renderer of the farm game. |
+| 10 | Light | One sun with one shadow map that fits the room. The map is redrawn only when something moves. |
+| 11 | 3D tools | None. All shapes come from TypeScript. |
+| 12 | Cat model | `tools/assets/cat.ts` sculpts Sundae in parts, and `src/lib/scene/cat/` poses and moves them. |
+| 13 | Fur | None. Broad facets with two flat colours. |
 | 14 | Needs | Soft needs that never go below neutral. Food is always available. |
 | 15 | Progression | Bond levels unlock toys, furniture and small story moments. There are no coins. |
 | 16 | Backend | Local save in IndexedDB. No accounts. |
 | 17 | HUD | A Svelte DOM overlay above the canvas, kept as small as possible. |
-| 18 | Physics and paths | No physics engine and no pathfinding package. The room has a small map of walk and jump points. |
+| 18 | Physics and paths | No physics engine and no pathfinding package. `core` has a small path search around the furniture and a rolling ball. |
 | 19 | Language | English only, with all strings in message files. |
 | 20 | Clock policy | Accept a forward clock, protect against a backward clock, and cap offline progress at approximately 24 hours. |
 | 21 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a phone check. |
@@ -37,20 +37,14 @@ Decisions 1 to 6 come from the owner. The others are the working plan and can ch
 
 ## 2. Sundae
 
-Sundae is a Siberian-like, medium-hair munchkin. The style image in `docs/style/` shows the target.
+Sundae is a round cartoon cat, based on a real one. `docs/style/README.md` gives the look.
 
 ### Looks
 
-These features make her recognisable. Each model of her must have all of them:
-
-- A long body on very short legs.
-- A thick brown tabby coat with dark, broken stripes and a dark line along the back.
-- A white ruff and four white paws.
-- A round face with full cheeks, amber eyes and a slightly grumpy look.
-- A white mark beside the nose, on her left side only.
-- Pointed ears with dark tufts.
-- A very bushy tail with a dark tip.
-- Pink toe beans, with one dark bean on a back paw.
+- A wide head with pointed cheeks, a cream blaze and small dark eyes.
+- One cream ruff with a few broad points. No small tufts.
+- An orange body with no stripes, on short cream legs.
+- A big plume tail with a cream tip.
 
 ### Habits
 
@@ -108,10 +102,10 @@ The layers from the farm game stay. The table shows what changes in each one.
 | `src/lib/session/` | The live game | Keep. |
 | `src/lib/scene/` | Threlte components | Replace the island and the farm with the room, the objects and Sundae. |
 | `src/lib/hud/` | Svelte components | Remove the seed bar, the shop and the sell sheet. Keep the pet sheet and the settings. |
-| `src/lib/quality/` | The quality tiers and the reduce-motion flag | Keep. The GPU timer works on WebGL only and needs a new version or removal. |
-| `src/lib/effects/` | The particles | Rewrite the particle material. It uses `onBeforeCompile`, and `WebGPURenderer` does not support that. |
+| `src/lib/quality/` | The quality tiers and the reduce-motion flag | Keep. The tiers change the particles only, not the sharpness. |
+| `src/lib/effects/` | The particles | Keep. |
 | `src/lib/audio/`, `src/lib/messages/`, `src/lib/assets/` | Audio, strings, asset manifest | Keep, with new content. |
-| `tools/assets/` | The asset pipeline scripts | Add the Blender scripts and a path for a model with a skeleton. |
+| `tools/assets/` | The asset pipeline scripts | Add the cat script. |
 
 ### Rules
 
@@ -121,7 +115,6 @@ The layers from the farm game stay. The table shows what changes in each one.
 - New content is a new definition in `content`.
 - Each change to the save format adds a migration.
 - Each asset comes from a script or a source file in the repo, and goes through `tools/assets/`.
-- With `WebGPURenderer`, all imports come from `three/webgpu`, `@threlte/core/webgpu` and `@threlte/extras/webgpu`. The two kinds of import do not mix.
 - Photos of the real Sundae stay out of the repo.
 
 ### Performance budgets
@@ -133,49 +126,33 @@ The layers from the farm game stay. The table shows what changes in each one.
 | Triangles on screen | 150k or fewer |
 | Initial download | 5 MB or less |
 
-The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. Stage 2 sets new values for the room textures and the cat.
+The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. The cat is outside these limits: approximately 18,000 triangles for the whole cat, in a file of approximately 120 KB.
 
 ## 5. Stages
 
 Each stage ends with a check on a real phone. The riskiest questions come first.
 
-### Stage 0: Agree the direction (in review)
+### Stage 1: The living room (in review)
 
-- Scope: this plan and one style image of Sundae in her room.
-- Exit condition: the owner approves both.
+- Scope: the room, the new Sundae, and the things she can use: bowl, sofa, cat tower, box, tunnel, yarn and laser.
+- Exit condition: the owner likes the look, and it runs at 60 fps on the iPhone 13 Pro.
 
-### Stage 1: Renderer test
+### Stage 2: Her habits
 
-- Scope: a separate test page with a simple room corner, a ready-made animated cat, and a sample of the run-time fur.
-- Exit condition: 60 fps on the iPhone 13 Pro, and the WebGL 2 fallback also works.
-- Decides: the renderer (decision 9) and the fur (decision 13).
+- Scope: the sploot, the gentle chomp, needs and decisions.
+- Exit condition: the owner can watch her for two minutes and not get bored.
 
-### Stage 2: The beautiful corner
-
-- Scope: the room scripts, the saved light, the window, the rug, the cat tower, dust in the sun, and the final colours. The cat tower is made in Blender and in Bloodshot, and the better one stays.
-- Exit condition: the owner wants to show a phone screenshot to someone.
-
-### Stage 3: The living cat
-
-- Scope: the scripted Sundae with her skeleton and fur. Needs and decisions. Walk, sit, sleep, sploot, jump, climb and scratch.
-- Exit condition: the owner can watch her for two minutes and not get bored, and recognises the real cat in her.
-
-### Stage 4: Care and play
-
-- Scope: the bowl, stroking with a rub gesture, the gentle chomp, the laser, the feather wand, the yarn ball, purrs and meows.
-- Exit condition: a new player plays with no instructions.
-
-### Stage 5: Hide-and-seek
+### Stage 3: Hide-and-seek
 
 - Scope: the hiding places, the clues, the wrong guesses and the found reaction.
 - Exit condition: it is still fun on the tenth round.
 
-### Stage 6: The whole room
+### Stage 4: The whole game
 
-- Scope: the full furniture, day and night, the bond unlocks and moments, and the removal of the farm code.
+- Scope: bond unlocks and moments, day and night, new sounds, and the removal of the farm code.
 - Exit condition: a new player gets to the second bond level with no help.
 
-### Stage 7: Release
+### Stage 5: Release
 
 - Scope: the offline cache, a check on a mid-range Android phone, and a trailer.
 - Exit condition: the game holds all performance budgets.
@@ -186,14 +163,11 @@ Each stage ends with a check on a real phone. The riskiest questions come first.
 - Decoration mode
 - Music
 - Accounts and sync
-- A new look at the Blood language, if one of its engines has touch input, saves and proven speed on phones
 
 ## 6. Risks
 
 | Risk | Answer |
 |---|---|
-| Sundae moves stiffly. Movement is the weakest part of code-made models. | Test movement in Stage 1. Review her in short rounds. Pay an animator only if scripts fall short. |
-| The run-time fur is too slow for a phone. | Test it in Stage 1. Fall back to sculpted fur. |
-| The scope grows without end. | One room and approximately 12 movements for the first version. |
-| Three.js still calls `WebGPURenderer` experimental. | Keep the WebGL 2 fallback working in each stage. |
-| Phone speed is unproven. The farm game closed Stage 3 with no exit proof on a phone. | Stage 1 has a phone check as its exit condition. |
+| Sundae moves stiffly. Movement is the weakest part of code-made models. | Review her in short rounds, in the running game. |
+| Phone speed is unproven. | Stage 1 has a phone check as its exit condition. |
+| The scope grows without end. | One room for the first version. |

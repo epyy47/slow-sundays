@@ -1,11 +1,11 @@
 <script lang="ts" module>
 	// Soft darkening where furniture meets the floor: [x, z, width, depth].
 	const FOOTPRINTS: readonly (readonly [number, number, number, number])[] = [
-		[-0.6, -3.35, 3.2, 1.3],
+		[-0.6, -3.25, 3.2, 1.45],
 		[2.85, -2.85, 2, 2],
-		[3, 1, 1.3, 1.3],
+		[3, 1, 1.5, 1.5],
 		[-3.2, 1.5, 0.7, 2.3],
-		[-0.89, 3.55, 1.6, 0.8],
+		[-0.44, 3.55, 1.6, 0.8],
 		[-3.3, -3.3, 0.7, 0.7],
 		[-3.68, -2.05, 0.55, 1.45],
 		[1.55, -3.6, 0.6, 0.6],

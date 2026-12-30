@@ -1,4 +1,4 @@
-import type { Tile } from '#lib/core/grid.ts';
+import type { GroundBounds } from '#lib/core/grid.ts';
 import type { GridDefinition } from './island.ts';
 
 export type Activity = 'eat' | 'nap' | 'climb' | 'hide' | 'tunnel' | 'chase';
@@ -12,17 +12,16 @@ export interface FurnitureDefinition {
 	cooldownMs: number;
 }
 
-export interface TileArea {
-	from: Tile;
-	to: Tile;
+export interface Footprint extends GroundBounds {
+	id: string;
 }
 
 const MINUTE = 60_000;
 
 export const room: GridDefinition = {
-	columns: 16,
-	rows: 16,
-	tileSize: 0.5
+	columns: 32,
+	rows: 32,
+	tileSize: 0.25
 };
 
 // --- Furniture the cat can use ---
@@ -49,13 +48,14 @@ export const furniture: FurnitureDefinition[] = [
 	{ id: 'yarn', activity: 'chase', kind: 'chase', bond: 3, happiness: 20, cooldownMs: 3 * MINUTE }
 ];
 
-// --- Tiles the cat walks around ---
-export const blockedAreas: TileArea[] = [
-	{ from: { column: 3, row: 0 }, to: { column: 10, row: 2 } },
-	{ from: { column: 11, row: 0 }, to: { column: 15, row: 4 } },
-	{ from: { column: 0, row: 0 }, to: { column: 2, row: 2 } },
-	{ from: { column: 0, row: 3 }, to: { column: 0, row: 6 } },
-	{ from: { column: 0, row: 8 }, to: { column: 2, row: 13 } },
-	{ from: { column: 12, row: 8 }, to: { column: 15, row: 11 } },
-	{ from: { column: 4, row: 14 }, to: { column: 7, row: 15 } }
+// --- Floor that furniture covers, in scene units ---
+export const obstacles: Footprint[] = [
+	{ id: 'sofa', minX: -2.35, maxX: 1.15, minZ: -4, maxZ: -2.5 },
+	{ id: 'tower', minX: 1.5, maxX: 4, minZ: -4, maxZ: -1.8 },
+	{ id: 'lamp', minX: 1.25, maxX: 1.85, minZ: -4, maxZ: -3.3 },
+	{ id: 'plant', minX: -4, maxX: -2.65, minZ: -4, maxZ: -2.65 },
+	{ id: 'shelf', minX: -4, maxX: -3.4, minZ: -2.75, maxZ: -1.35 },
+	{ id: 'tunnel', minX: -4, maxX: -2.42, minZ: 0.3, maxZ: 2.7 },
+	{ id: 'box', minX: 1.95, maxX: 4, minZ: -0.05, maxZ: 2.05 },
+	{ id: 'bowl', minX: -1.25, maxX: 0.37, minZ: 3.14, maxZ: 4 }
 ];
