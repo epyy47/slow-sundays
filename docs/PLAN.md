@@ -51,7 +51,7 @@ Sundae is a round cartoon cat, based on a real one. `docs/style/README.md` gives
 | Habit | In the game |
 |---|---|
 | She sploots when she is tired | Low energy makes her lie flat with her back legs out, on the rug or in the sun. It is her signature pose. |
-| She chomps a hand gently after too much petting | Stroking fills a petting limit. Her tail flicks as a warning, then she gives one light chomp and walks away. The bond does not go down. |
+| She chomps a hand gently after too much petting | Fast stroking fills a petting limit, which fades in some seconds. Her tail flicks as a warning, then she nibbles the hand lightly and lets go with a heart. The bond does not go down. |
 | She likes hide-and-seek | Hide-and-seek is a full activity, not a small extra. She can also start a round herself. |
 | She is crazy about lasers | The laser is the strongest toy. She stalks, wiggles, sprints and skids. Each laser game ends with a real toy that she can catch. |
 
@@ -139,7 +139,7 @@ Each stage ends with a check on a real phone. The riskiest questions come first.
 
 ### Stage 2: Her habits
 
-- Scope: the gentle chomp, needs and decisions.
+- Scope: needs and decisions.
 - Exit condition: the owner can watch her for two minutes and not get bored.
 
 ### Stage 3: Hide-and-seek

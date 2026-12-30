@@ -20,6 +20,7 @@
 	import Laser from './Laser.svelte';
 	import type { Triple } from './shapes.ts';
 	import { requestRoom } from './requests.ts';
+	import { cat, CAT_TARGET } from './toys.ts';
 	import Yarn from './Yarn.svelte';
 
 	const CLICK_DISTANCE_PX = 8;
@@ -52,6 +53,9 @@
 	];
 
 	function tapFurniture(event: IntersectionEvent<MouseEvent>, id: string) {
+		// She lies inside the box of the sofa or the tower. A tap on her must pass through to her.
+		const onCat = event.intersections.some((hit) => hit.object.name === CAT_TARGET);
+		if (onCat && cat.at === null) return;
 		event.stopPropagation();
 		requestRoom({ type: 'furniture', id });
 	}

@@ -29,6 +29,7 @@ export type Step =
 			face?: GroundPoint;
 			eyes?: EyeStyle;
 			eating?: boolean;
+			chomping?: boolean;
 			// Keeps the tail in line with the body, for tight places.
 			tucked?: boolean;
 	  }
@@ -50,7 +51,7 @@ const REST_RADIUS = 0.85;
 const YARN_GAP = 1.2;
 const WALK = 1.15;
 const RUN = 3;
-const FRONT: GroundPoint = { x: 9, z: 9 };
+export const FRONT: GroundPoint = { x: 9, z: 9 };
 const ON_FLOOR = 0.045;
 
 const bounds = gridBounds(room);

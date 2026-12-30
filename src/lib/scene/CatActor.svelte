@@ -8,14 +8,17 @@
 	import { furniture } from '#lib/content/room.ts';
 	import type { Command } from '#lib/core/commands.ts';
 	import { cooldownRemaining } from '#lib/core/pets.ts';
+	import { addStroke, createPetting } from '#lib/core/petting.ts';
 	import { effectFor } from '#lib/effects/feedback.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { CatGeometry, EyeStyle } from './cat/geometry.ts';
 	import {
 		applyBreath,
+		applyChomp,
 		applyCrouch,
 		applyEating,
+		applyFlick,
 		applyLeap,
 		applyTailSway,
 		applyTuck,
@@ -24,8 +27,11 @@
 		BLINK_MIN_SECONDS,
 		BLINK_SECONDS,
 		blinkOpenness,
+		CHOMP_SECONDS,
+		chompAt,
 		createPose,
 		ease,
+		FLICK_SECONDS,
 		mixPoses,
 		MODES,
 		PURR_SECONDS,
@@ -35,10 +41,12 @@
 		type Mode,
 		type Weights
 	} from './cat/poses.ts';
+	import { stepHand } from './cat/hand.ts';
 	import { applyPose, buildCatRig } from './cat/rig.ts';
 	import { burst } from './particles.ts';
 	import {
 		CAT_RADIUS,
+		FRONT,
 		planActivity,
 		planIdle,
 		planLaser,
@@ -49,7 +57,7 @@
 	} from './room/plans.ts';
 	import { onRoomRequest, type RoomRequest } from './room/requests.ts';
 	import { rugHeight } from './room/rug.ts';
-	import { cat as walker, kickYarn, laser, yarn, YARN_RADIUS } from './room/toys.ts';
+	import { cat as walker, CAT_TARGET, kickYarn, laser, yarn, YARN_RADIUS } from './room/toys.ts';
 
 	interface Pin {
 		mode: Mode;
@@ -99,6 +107,9 @@
 	const IDLE_SHADOW_FRAMES = 3;
 	const TUCK_SPEED = 6;
 
+	// --- Petting ---
+	const PAT_SECONDS = 0.75;
+
 	// --- Feedback heights ---
 	const HEART_Y = 1.2;
 	const POP_Y = 0.55;
@@ -125,6 +136,12 @@
 	let headingGoal = START_HEADING;
 	let stayed = 0;
 	let eating = 0;
+	let chomping = 0;
+	let nibbled = false;
+	let kissed = false;
+	let petting = createPetting();
+	let patLeft = 0;
+	let flickLeft = 0;
 	let speed = 0;
 	let tucked = false;
 	let tuck = 0;
@@ -191,6 +208,7 @@
 	// --- Frame steps ---
 	function stepPlan(delta: number) {
 		eating = 0;
+		chomping = 0;
 		if (pinned) return;
 		tucked = false;
 		if (steps.length === 0) start(planIdle(at, yarn, Math.random));
@@ -211,6 +229,7 @@
 				if (step.face) face(step.face.x, step.face.z);
 				stayed += delta;
 				if (step.eating) eating = ease(Math.min(1, stayed * 3, (step.seconds - stayed) * 3));
+				if (step.chomping) chomp(stayed / step.seconds);
 				if (stayed >= step.seconds) next();
 				return;
 			case 'kick':
@@ -226,6 +245,48 @@
 			case 'reward':
 				reward(step.id);
 				next();
+		}
+	}
+
+	// Can she sit up here and look at the hand? Not in the air, and not in the tunnel.
+	function canChomp(): boolean {
+		if (leap !== null || steps[0]?.type === 'jump') return false;
+		return !tucked || mode === 'sit';
+	}
+
+	function startChomp() {
+		petting = createPetting();
+		nibbled = false;
+		kissed = false;
+		patLeft = 0;
+		flickLeft = 0;
+		stayed = 0;
+		const flat = mode === 'sploot';
+		steps = [
+			{
+				type: 'stay',
+				mode: flat ? 'sploot' : 'sit',
+				seconds: CHOMP_SECONDS,
+				face: flat ? undefined : FRONT,
+				tucked,
+				chomping: true
+			},
+			...steps
+		];
+	}
+
+	function chomp(progress: number) {
+		chomping = Math.min(1, progress);
+		const { nibbling, leave } = chompAt(chomping);
+		if (nibbling) eyes = 'happy';
+		if (nibbling && !nibbled) {
+			nibbled = true;
+			session.play('chomp');
+		}
+		// A love bite: she means it kindly.
+		if (leave > 0 && !kissed) {
+			kissed = true;
+			burst('stroke', root.position.x, root.position.y + HEART_Y, root.position.z);
 		}
 	}
 
@@ -355,6 +416,15 @@
 			tuck += Math.min(delta * TUCK_SPEED, Math.max(-delta * TUCK_SPEED, tucking - tuck));
 			const blending = stepWeights(weights, mode, delta);
 			const blink = stepBlink();
+			patLeft = Math.max(0, patLeft - delta);
+			flickLeft = Math.max(0, flickLeft - delta);
+			const bite = chompAt(chomping);
+			const handShown = stepHand(rig.hand, delta, {
+				petting: patLeft > 0,
+				time,
+				reach: bite.reach,
+				leave: bite.leave
+			});
 			const moving =
 				mode === 'walk' ||
 				blending ||
@@ -363,6 +433,9 @@
 				tuck !== tuckBefore ||
 				blink < 1 ||
 				purring ||
+				handShown ||
+				flickLeft > 0 ||
+				chomping > 0 ||
 				ambient !== ambientShown;
 			if (!moving && !ambient && !stale) return;
 			ambientShown = ambient;
@@ -381,6 +454,9 @@
 				applyTailSway(pose, time, Math.max(sleep, tuck));
 			}
 			applyTuck(pose, mode, ease(tuck));
+			applyFlick(pose, flickLeft);
+			if (chomping > 0) applyChomp(pose, bite);
+			rig.face.geometry = geometry.faces[bite.mouthOpen ? 'open' : 'shut'];
 			applyPose(rig, pose, blink, purrProgress === null ? 0 : purrSquash(purrProgress), eyes);
 
 			const lift = at.y <= 0.02 || leap !== null ? rugHeight(at.x, at.z) : 0;
@@ -401,11 +477,24 @@
 		burst('stroke', root.position.x, root.position.y + HEART_Y, root.position.z);
 	}
 
+	function pet() {
+		if (chomping > 0) return;
+		const { petting: next, reaction } = addStroke(petting, time);
+		petting = next;
+		if (reaction === 'chomp' && canChomp()) {
+			startChomp();
+			return;
+		}
+		patLeft = PAT_SECONDS;
+		if (reaction === 'purr') purr();
+		else flickLeft = FLICK_SECONDS;
+	}
+
 	function react(command: Command) {
 		if (command.type !== 'stroke' && command.type !== 'give' && command.type !== 'use') return;
 		if (command.petId !== cat.id) return;
 		const effect = effectFor(command, items);
-		if (effect === 'stroke') purr();
+		if (effect === 'stroke') pet();
 		else if (effect !== null)
 			burst(effect, root.position.x, root.position.y + POP_Y, root.position.z);
 	}
@@ -413,11 +502,15 @@
 	// --- Tap ---
 	function tap(event: IntersectionEvent<MouseEvent>) {
 		event.stopPropagation();
-		purr();
-		if (pinned) return;
-		const pet = session.state?.pets[cat.id];
-		if (pet === undefined || cooldownRemaining(pet, 'stroke', session.gameTime) > 0) return;
-		session.send({ type: 'stroke', petId: cat.id });
+		if (pinned) {
+			purr();
+			return;
+		}
+		const state = session.state?.pets[cat.id];
+		const ready = state !== undefined && cooldownRemaining(state, 'stroke', session.gameTime) <= 0;
+		// The command comes back through react, which pets her.
+		if (ready && session.send({ type: 'stroke', petId: cat.id })?.ok) return;
+		pet();
 	}
 
 	onMount(() => {
@@ -452,6 +545,7 @@
 <T is={root} dispose={false}>
 	<!-- Hit box -->
 	<T.Mesh
+		name={CAT_TARGET}
 		geometry={hitGeometry}
 		material={hitMaterial}
 		position.y={HIT_HEIGHT / 2}

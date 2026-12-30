@@ -1,4 +1,4 @@
-export type SoundId = 'plant' | 'harvest' | 'sell' | 'select' | 'buy' | 'give' | 'stroke';
+export type SoundId = 'plant' | 'harvest' | 'sell' | 'select' | 'buy' | 'give' | 'stroke' | 'chomp';
 
 export interface SoundNote {
 	frequency: number;
@@ -68,6 +68,11 @@ export const sounds: Record<SoundId, SoundDefinition> = {
 			{ frequency: 123, startMs: 160, durationMs: 180 },
 			{ frequency: 110, startMs: 320, durationMs: 240 }
 		]
+	},
+	chomp: {
+		wave: 'triangle',
+		volume: 0.3,
+		notes: [0, 350, 700, 1050].map((startMs) => ({ frequency: 392, startMs, durationMs: 60 }))
 	}
 };
 
