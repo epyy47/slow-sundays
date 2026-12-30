@@ -2,6 +2,7 @@
 	import { T } from '@threlte/core';
 	import { interactivity } from '@threlte/extras';
 	import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+	import Background from './Background.svelte';
 	import { tokens } from '#lib/assets/tokens.ts';
 	import { island } from '#lib/content/island.ts';
 	import { gridBounds, tileToWorld } from '#lib/core/grid.ts';
@@ -55,7 +56,7 @@
 	interactivity();
 </script>
 
-<T.Color attach="background" args={[tokens.water]} />
+<Background color={tokens.water} />
 {#if eye === null}
 	<CameraRig {bounds} />
 {:else}

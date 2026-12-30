@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { Canvas, T } from '@threlte/core';
+	import { Canvas } from '@threlte/core';
 	import { NoToneMapping, PCFShadowMap } from 'three';
 	import { room } from '#lib/content/room.ts';
 	import { gridBounds } from '#lib/core/grid.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
+	import Background from './Background.svelte';
 	import CameraRig from './CameraRig.svelte';
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
@@ -28,7 +29,7 @@
 	toneMapping={NoToneMapping}
 >
 	<Quality />
-	<T.Color attach="background" args={[palette.water]} />
+	<Background color={palette.water} />
 	<CameraRig {bounds} fit={FIRST_VIEW} focusY={FOCUS_Y} />
 	<Lights reach={SHADOW_REACH} sunAt={SUN} bounce={palette.plaster} />
 	<Particles />
