@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { soundFor } from './sounds.ts';
 
 describe('soundFor', () => {
-	it('maps each accepted command to its sound', () => {
+	it('maps an accepted gift to its sound', () => {
 		expect(soundFor('give', true)).toBe('gift');
-		expect(soundFor('plant', true)).toBe('select');
 	});
 
 	it('leaves strokes and furniture to the scene', () => {
@@ -13,7 +12,7 @@ describe('soundFor', () => {
 	});
 
 	it('plays nothing for a rejected command', () => {
-		expect(soundFor('plant', false)).toBeNull();
+		expect(soundFor('give', false)).toBeNull();
 	});
 
 	it('plays nothing for an unknown command', () => {

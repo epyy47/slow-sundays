@@ -1,10 +1,8 @@
 import { createAudioManager } from '#lib/audio/manager.ts';
 import { readMuted, writeMuted } from '#lib/audio/mute.ts';
 import { soundFor } from '#lib/audio/sounds.ts';
-import { crops } from '#lib/content/crops.ts';
 import { items } from '#lib/content/items.ts';
 import { pets } from '#lib/content/pets.ts';
-import { plots } from '#lib/content/plots.ts';
 import { furniture, games } from '#lib/content/room.ts';
 import { sounds, type SoundId } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
@@ -14,7 +12,6 @@ import { loadGame, saveGame } from '#lib/save/game.ts';
 import { createIndexedDbStore } from '#lib/save/indexeddb.ts';
 import { requestPersistence } from '#lib/save/persist.ts';
 import type { SaveStore } from '#lib/save/store.ts';
-import { createSandboxState } from './sandbox.ts';
 
 const TICK_MS = 250;
 
@@ -28,7 +25,6 @@ class Session {
 	status = $state<SessionStatus>('loading');
 	state = $state.raw<GameState | null>(null);
 	gameTime = $state(0);
-	selectedCropId = $state(crops[0].id);
 	saveFailed = $state(false);
 	muted = $state(false);
 
@@ -53,12 +49,12 @@ class Session {
 		};
 
 		const beginInMemory = () => {
-			begin(createInitialState({ plots, pets }, Date.now()), null);
+			begin(createInitialState(pets, Date.now()), null);
 		};
 
 		const load = async () => {
 			const store = createIndexedDbStore(window.indexedDB);
-			const loaded = await loadGame(store, { plots, pets }, Date.now());
+			const loaded = await loadGame(store, pets, Date.now());
 			if (stopped) return;
 			if (loaded.status === 'newer') {
 				this.#store = null;
@@ -69,7 +65,7 @@ class Session {
 			begin(loaded.state, store);
 		};
 
-		if (sandbox) begin(createSandboxState({ plots, pets }, crops, Date.now()), null);
+		if (sandbox) beginInMemory();
 		else void load().catch(beginInMemory);
 
 		const storage = this.#settings();
@@ -121,7 +117,6 @@ class Session {
 		if (this.state === null) return null;
 		const before = this.state;
 		const result = applyCommand(before, command, Date.now(), {
-			crops,
 			furniture: rewards,
 			items,
 			pets
@@ -145,12 +140,6 @@ class Session {
 		return () => {
 			this.#listeners.delete(listener);
 		};
-	};
-
-	selectCrop = (cropId: string): void => {
-		if (cropId === this.selectedCropId) return;
-		this.selectedCropId = cropId;
-		this.#audio.play('select');
 	};
 
 	// --- Audio ---

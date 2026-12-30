@@ -1,5 +1,4 @@
-import type { GroundBounds } from '#lib/core/grid.ts';
-import type { GridDefinition } from './island.ts';
+import type { GridDefinition, GroundBounds } from '#lib/core/grid.ts';
 
 export type Activity = 'eat' | 'nap' | 'climb' | 'hide' | 'tunnel' | 'chase';
 

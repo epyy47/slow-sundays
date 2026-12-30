@@ -10,8 +10,8 @@ describe('createIndexedDbStore', () => {
 
 	it('returns the value that was written', async () => {
 		const store = createIndexedDbStore(new IDBFactory());
-		await store.write('main', { coins: 7, plots: { a: null } });
-		expect(await store.read('main')).toEqual({ coins: 7, plots: { a: null } });
+		await store.write('main', { inventory: { snack: 7 }, pets: {} });
+		expect(await store.read('main')).toEqual({ inventory: { snack: 7 }, pets: {} });
 	});
 
 	it('replaces the value for the same key and keeps other keys', async () => {

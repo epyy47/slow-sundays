@@ -6,28 +6,15 @@ export type TourZoom = 'in' | 'out' | 'home';
 export type TourAction =
 	| { kind: 'pan'; x: number; z: number }
 	| { kind: 'zoom'; to: TourZoom }
-	| { kind: 'harvest'; plot: number }
-	| { kind: 'plant'; plot: number }
-	| { kind: 'sell' }
-	| { kind: 'feed' };
+	| { kind: 'visit'; furnitureId: string };
 
 export interface TourStep {
 	atMs: number;
 	action: TourAction;
 }
 
-export const TOUR_PLOTS = 6;
 export const TOUR_SETTLE_MS = 2000;
 export const TOUR_MS = 24_000;
-
-const PLOT_GAP_MS = 400;
-
-function eachPlot(kind: 'harvest' | 'plant', startMs: number): TourStep[] {
-	return Array.from({ length: TOUR_PLOTS }, (_, plot) => ({
-		atMs: startMs + plot * PLOT_GAP_MS,
-		action: { kind, plot }
-	}));
-}
 
 export const TOUR_STEPS: readonly TourStep[] = [
 	{ atMs: 0, action: { kind: 'pan', x: -0.6, z: -0.6 } },
@@ -38,12 +25,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
 	{ atMs: 7000, action: { kind: 'zoom', to: 'in' } },
 	{ atMs: 9000, action: { kind: 'zoom', to: 'out' } },
 	{ atMs: 11_000, action: { kind: 'zoom', to: 'home' } },
-	...eachPlot('harvest', 12_500),
-	{ atMs: 15_500, action: { kind: 'sell' } },
-	{ atMs: 16_500, action: { kind: 'feed' } },
+	{ atMs: 12_500, action: { kind: 'visit', furnitureId: 'bowl' } },
 	{ atMs: 17_500, action: { kind: 'pan', x: 0.4, z: 0.2 } },
 	{ atMs: 17_500, action: { kind: 'zoom', to: 'in' } },
-	...eachPlot('plant', 19_000),
+	{ atMs: 18_000, action: { kind: 'visit', furnitureId: 'box' } },
 	{ atMs: 22_000, action: { kind: 'pan', x: 0, z: 0 } },
 	{ atMs: 22_000, action: { kind: 'zoom', to: 'home' } }
 ];

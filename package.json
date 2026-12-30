@@ -17,7 +17,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
-		"assets": "node tools/assets/icons.ts && node tools/assets/build.ts && node tools/assets/tokens.ts"
+		"assets": "node tools/assets/icons.ts && node tools/assets/tokens.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

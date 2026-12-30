@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dueSteps, TOUR_MS, TOUR_PLOTS, TOUR_STEPS, TourRecord, type TourStep } from './tour.ts';
+import { furniture } from '#lib/content/room.ts';
+import { dueSteps, TOUR_MS, TOUR_STEPS, TourRecord, type TourStep } from './tour.ts';
 
 describe('TOUR_STEPS', () => {
-	it('covers pan, zoom, harvest, sell and feed', () => {
+	it('covers pan, zoom and visits', () => {
 		const kinds = new Set(TOUR_STEPS.map((step) => step.action.kind));
-		for (const kind of ['pan', 'zoom', 'harvest', 'sell', 'feed']) {
+		for (const kind of ['pan', 'zoom', 'visit']) {
 			expect(kinds.has(kind as never)).toBe(true);
 		}
 	});
@@ -15,20 +16,19 @@ describe('TOUR_STEPS', () => {
 		expect(Math.max(...times)).toBeLessThan(TOUR_MS);
 	});
 
-	it('harvests each plot before the sale and the feed', () => {
-		const at = (kind: string) =>
-			TOUR_STEPS.filter((step) => step.action.kind === kind).map((step) => step.atMs);
-		expect(at('harvest')).toHaveLength(TOUR_PLOTS);
-		expect(Math.max(...at('harvest'))).toBeLessThan(at('sell')[0]);
-		expect(at('sell')[0]).toBeLessThan(at('feed')[0]);
+	it('visits furniture that exists', () => {
+		const ids = furniture.map((piece) => piece.id);
+		for (const { action } of TOUR_STEPS) {
+			if (action.kind === 'visit') expect(ids).toContain(action.furnitureId);
+		}
 	});
 });
 
 describe('dueSteps', () => {
 	const steps: TourStep[] = [
-		{ atMs: 0, action: { kind: 'sell' } },
-		{ atMs: 100, action: { kind: 'feed' } },
-		{ atMs: 200, action: { kind: 'sell' } }
+		{ atMs: 0, action: { kind: 'zoom', to: 'in' } },
+		{ atMs: 100, action: { kind: 'zoom', to: 'home' } },
+		{ atMs: 200, action: { kind: 'zoom', to: 'in' } }
 	];
 
 	it('returns the steps from the start of the window up to its end', () => {

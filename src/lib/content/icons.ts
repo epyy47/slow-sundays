@@ -1,14 +1,4 @@
-const ICON_IDS = [
-	'radish',
-	'carrot',
-	'pumpkin',
-	'kibble',
-	'fish-treat',
-	'yarn-ball',
-	'cat',
-	'coin',
-	'heart'
-] as const;
+const ICON_IDS = ['kibble', 'fish-treat', 'yarn-ball', 'cat', 'heart'] as const;
 
 export type IconId = (typeof ICON_IDS)[number];
 

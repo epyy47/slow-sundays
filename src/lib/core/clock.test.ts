@@ -23,7 +23,7 @@ describe('gameTimeAt', () => {
 });
 
 describe('advanceClock', () => {
-	const state = { clock, coins: 4, plots: { a: null }, inventory: { fast: 1 }, pets: {} };
+	const state = { clock, inventory: { snack: 1 }, pets: {} };
 
 	it('commits the game time and the device time', () => {
 		expect(advanceClock(state, 50_400)).toEqual({
@@ -32,7 +32,7 @@ describe('advanceClock', () => {
 		});
 	});
 
-	it('follows a backward clock so that growth resumes from the new device time', () => {
+	it('follows a backward clock so that game time resumes from the new device time', () => {
 		const back = advanceClock(state, 50_000 - HOUR);
 		expect(back.clock).toEqual({ gameTime: 100, lastSeen: 50_000 - HOUR });
 		expect(advanceClock(back, 50_000 - HOUR + 300).clock.gameTime).toBe(400);
