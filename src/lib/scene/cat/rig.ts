@@ -13,6 +13,7 @@ export interface CatRig {
 }
 
 const LEG_COUNT = 4;
+const MARKED_LEG = 2;
 const EYES_SHUT_BELOW = 0.35;
 
 export function buildCatRig(geometry: CatGeometry): CatRig {
@@ -28,7 +29,10 @@ export function buildCatRig(geometry: CatGeometry): CatRig {
 	head.add(eyes, new Mesh(geometry.face, material));
 
 	// --- Legs ---
-	const legs = Array.from({ length: LEG_COUNT }, () => new Mesh(geometry.leg, material));
+	const legs = Array.from(
+		{ length: LEG_COUNT },
+		(_, index) => new Mesh(index === MARKED_LEG ? geometry.markedLeg : geometry.leg, material)
+	);
 
 	// --- Tail ---
 	const tail = geometry.tail.map((segment) => new Mesh(segment, material));

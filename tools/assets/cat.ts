@@ -39,6 +39,7 @@ interface Coat {
 	spine?: Vec3;
 	tail?: Vec3;
 	pads?: Vec3;
+	darkPad?: Vec3;
 }
 
 const COATS: Record<string, Coat> = {
@@ -56,7 +57,8 @@ const COATS: Record<string, Coat> = {
 		stripe: hex('#4f3322'),
 		spine: hex('#4a2e20'),
 		tail: hex('#4a2f22'),
-		pads: hex('#ef9d98')
+		pads: hex('#ef9d98'),
+		darkPad: hex('#4a333a')
 	}
 };
 const SHADE: Vec3 = [0.74, 0.58, 0.48];
@@ -165,6 +167,29 @@ function earShape(ex: number, ey: number, ez: number, size: number): number {
 	return -blend(blend(-sides, -front, 0.012), -point, 0.02);
 }
 
+// Hairs that end in a point: a dark tuft on the tip of each ear and pale fluff inside it.
+type Hair = [from: Vec3, to: Vec3, width: number];
+const TIP_HAIRS: Hair[] = [[[0, 0.112, -0.006], [0.012, 0.196, -0.004], 0.017]];
+const INNER_HAIRS: Hair[] = [
+	[[-0.052, 0.008, 0.032], [-0.026, 0.108, 0.024], 0.023],
+	[[-0.02, 0, 0.036], [-0.002, 0.082, 0.034], 0.022]
+];
+
+function hairs(x: number, y: number, z: number, all: Hair[]): number {
+	let d = 1;
+	for (const [from, to, width] of all) {
+		const along = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+		const reach = along[0] ** 2 + along[1] ** 2 + along[2] ** 2;
+		const px = x - from[0];
+		const py = y - from[1];
+		const pz = z - from[2];
+		const t = clamp((px * along[0] + py * along[1] + pz * along[2]) / reach);
+		const away = Math.hypot(px - t * along[0], py - t * along[1], pz - t * along[2]);
+		d = Math.min(d, away - width * (1 - t));
+	}
+	return d;
+}
+
 const skull = facets([0, 0.005, 0], [0.212, 0.128, 0.155], BROAD, 0.009);
 const cheek = facets([0.145, -0.03, 0.02], [0.08, 0.06, 0.1], CHUNKY, 0.012);
 const cheekTip = facets([0.228, -0.036, 0.012], [0.034, 0.02, 0.05], CHUNKY);
@@ -200,6 +225,7 @@ const head: Field = (x, y, z) => {
 		0.012 * (1 - ey / EAR_HEIGHT) - ez
 	);
 	ear = carve(ear, dish, 0.006);
+	if (ey > 0) ear = Math.min(ear, hairs(ex, ey, ez, TIP_HAIRS), hairs(ex, ey, ez, INNER_HAIRS));
 	return blend(d, ear, 0.012);
 };
 
@@ -262,6 +288,7 @@ const paintHead = (coat: Coat): Paint => {
 		if (coat.stripe && y > 0.1) c = mix(c, coat.stripe, inside(0.122 - ey));
 		const dish = Math.max(earShape(ex, ey - 0.01, 0, 0.78), 0.027 - ey);
 		if (ez > -0.004 && ez < 0.02) c = mix(c, coat.innerEar, inside(dish));
+		if (ey > 0) c = mix(c, coat.white, inside(hairs(ex, ey, ez, INNER_HAIRS) - 0.003));
 		return c;
 	};
 };
@@ -315,20 +342,27 @@ const paw = facets([0, -0.1, 0.02], [0.066, 0.045, 0.074], BROAD, 0.01);
 
 const leg: Field = (x, y, z) => Math.max(blend(shin(x, y, z), paw(x, y, z), 0.02), -y - 0.135);
 
+const PAD_Z = 0.008;
+
 // Paw pads on the sole. They show when she lies down.
 function pads(x: number, z: number): number {
 	const oval = (cx: number, cz: number, rx: number, rz: number) =>
 		(Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz);
 	const toes = [-0.034, 0, 0.034].map((cx) => oval(cx, cx === 0 ? 0.058 : 0.048, 0.012, 0.014));
-	return Math.min(oval(0, 0.008, 0.027, 0.02), ...toes);
+	return Math.min(oval(0, PAD_Z, 0.027, 0.02), ...toes);
 }
 
-const paintLeg = (coat: Coat): Paint => {
+const paintLeg = (coat: Coat, darkPad?: Vec3): Paint => {
 	return (x, y, z) => {
 		const sock = coat.stripe ? y + 0.035 : y - 0.05;
 		let c = mix(coat.fur, coat.white, inside(sock));
 		if (coat.stripe) c = mix(c, coat.stripe, inside(Math.abs(y - 0.008) - 0.011));
-		if (coat.pads && y < -0.13) c = mix(c, coat.pads, inside(pads(x, z)));
+		if (coat.pads && y < -0.13) {
+			// The outer half of one big pad is dark.
+			const dark = Math.max(x + 0.002 + (z - PAD_Z) * 0.35, z - 0.031);
+			const pad = darkPad ? mix(coat.pads, darkPad, inside(dark)) : coat.pads;
+			c = mix(c, pad, inside(pads(x, z)));
+		}
 		return c;
 	};
 };
@@ -535,6 +569,18 @@ function reduce(
 }
 
 // --- Parts ---
+// The right back leg of a tabby.
+const MARKED_LEG = 'leg-marked';
+
+const legPart = (name: string, paint: Paint): Part => ({
+	name,
+	field: leg,
+	paint,
+	min: [-0.1, -0.16, -0.1],
+	max: [0.1, 0.13, 0.13],
+	cell: 0.007
+});
+
 const partsOf = (coat: Coat): Part[] => [
 	{
 		name: 'head',
@@ -552,14 +598,8 @@ const partsOf = (coat: Coat): Part[] => [
 		max: [0.23, 0.2, 0.32],
 		cell: 0.007
 	},
-	{
-		name: 'leg',
-		field: leg,
-		paint: paintLeg(coat),
-		min: [-0.1, -0.16, -0.1],
-		max: [0.1, 0.13, 0.13],
-		cell: 0.007
-	},
+	legPart('leg', paintLeg(coat)),
+	...(coat.darkPad ? [legPart(MARKED_LEG, paintLeg(coat, coat.darkPad))] : []),
 	...TAIL_GIRTHS.map((_, index) => ({
 		name: `tail-${index}`,
 		field: tailField(index),
@@ -608,7 +648,7 @@ async function build(name: string, coat: Coat): Promise<void> {
 			.setMaterial(material);
 		const mesh = document.createMesh(part.name).addPrimitive(primitive);
 		scene.addChild(document.createNode(part.name).setMesh(mesh));
-		triangles += (indices.length / 3) * (part.name === 'leg' ? 4 : 1);
+		triangles += (indices.length / 3) * (part.name === 'leg' ? (coat.darkPad ? 3 : 4) : 1);
 	}
 
 	await document.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
