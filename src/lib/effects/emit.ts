@@ -58,8 +58,7 @@ export function emit(
 	y: number,
 	z: number,
 	mode: ParticleMode,
-	random: () => number = Math.random,
-	tint?: string
+	random: () => number = Math.random
 ): number {
 	const fade = mode === 'fade';
 	const count = fade ? Math.min(recipe.count, FADE_COUNT) : recipe.count;
@@ -76,12 +75,11 @@ export function emit(
 		init.z = z + Math.sin(bearing) * reach;
 
 		// --- Colour ---
-		const useTint = tint !== undefined && index % 2 === 1;
 		const pickAt = Math.min(
 			recipe.colours.length - 1,
 			Math.floor(random() * recipe.colours.length)
 		);
-		const [r, g, b] = linearRgb(useTint ? tint : recipe.colours[pickAt]);
+		const [r, g, b] = linearRgb(recipe.colours[pickAt]);
 		init.r = r;
 		init.g = g;
 		init.b = b;

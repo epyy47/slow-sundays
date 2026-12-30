@@ -1,9 +1,3 @@
-const cropNames: Record<string, string> = {
-	radish: 'Radish',
-	carrot: 'Carrot',
-	pumpkin: 'Pumpkin'
-};
-
 const itemNames: Record<string, string> = {
 	kibble: 'Kibble',
 	'fish-treat': 'Fish treat',
@@ -67,25 +61,10 @@ export const messages = {
 		}
 	},
 	duration,
-	cropName: (cropId: string) => cropNames[cropId] ?? cropId,
 	itemName: (itemId: string) => itemNames[itemId] ?? itemId,
 	petName: (petId: string) => petNames[petId] ?? petId,
-	coins: (value: number) => `${value} coins`,
 	close: 'Close',
 	loading: 'Loading…',
-	seedBar: 'Seeds',
-	sell: {
-		title: 'Market stall',
-		empty: 'Nothing to sell yet. Harvest a crop first.',
-		stock: (name: string, quantity: number) => `${name} × ${quantity}`,
-		sellAll: (value: number) => `Sell all for ${value}`
-	},
-	shop: {
-		title: 'Pet shop',
-		buy: (price: number) => `Buy for ${price}`,
-		owned: 'Owned',
-		stock: (quantity: number) => `You have ${quantity}`
-	},
 	pet: {
 		open: (name: string) => `Visit ${name}`,
 		bondLevel: (level: number) => `Bond level ${level}`,

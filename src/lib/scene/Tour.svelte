@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { useTask } from '@threlte/core';
 	import type { CameraControlsRef } from '@threlte/extras';
-	import { crops } from '#lib/content/crops.ts';
-	import { items } from '#lib/content/items.ts';
-	import { pets } from '#lib/content/pets.ts';
-	import { plots } from '#lib/content/plots.ts';
 	import type { GroundBounds } from '#lib/core/grid.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import {
@@ -16,6 +12,7 @@
 		type TourZoom
 	} from '#lib/quality/tour.ts';
 	import { session } from '#lib/session/session.svelte.ts';
+	import { requestRoom } from './room/requests.ts';
 
 	let {
 		controls,
@@ -30,21 +27,6 @@
 	let elapsed = -TOUR_SETTLE_MS;
 
 	// --- Actions ---
-	function sellAll(): void {
-		for (const crop of crops) {
-			const quantity = session.state?.inventory[crop.id] ?? 0;
-			if (quantity > 0) session.send({ type: 'sell', cropId: crop.id, quantity });
-		}
-	}
-
-	function feed(): void {
-		const food = items.find((item) => item.kind === 'food');
-		const pet = pets.at(0);
-		if (!food || !pet) return;
-		session.send({ type: 'buy', itemId: food.id, quantity: 1 });
-		session.send({ type: 'give', petId: pet.id, itemId: food.id });
-	}
-
 	function run(action: TourAction): void {
 		switch (action.kind) {
 			case 'pan':
@@ -53,22 +35,8 @@
 			case 'zoom':
 				void controls.dollyTo(distances[action.to], true);
 				return;
-			case 'harvest': {
-				const plot = plots.at(action.plot);
-				if (plot) session.send({ type: 'harvest', plotId: plot.id });
-				return;
-			}
-			case 'plant': {
-				const plot = plots.at(action.plot);
-				const crop = crops[action.plot % crops.length];
-				if (plot) session.send({ type: 'plant', plotId: plot.id, cropId: crop.id });
-				return;
-			}
-			case 'sell':
-				sellAll();
-				return;
-			case 'feed':
-				feed();
+			case 'visit':
+				requestRoom({ type: 'furniture', id: action.furnitureId });
 		}
 	}
 

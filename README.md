@@ -17,6 +17,6 @@ pnpm dev
 
 - The plan and the decisions: [docs/PLAN.md](docs/PLAN.md)
 - The look: [docs/style/README.md](docs/style/README.md)
-- The artists behind the free assets: [CREDITS.md](CREDITS.md)
+- The artists behind the free sounds and the font: [CREDITS.md](CREDITS.md)
 
 Everything in the room is made in code with Svelte, Threlte and Three.js.

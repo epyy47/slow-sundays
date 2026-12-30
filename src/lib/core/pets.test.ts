@@ -4,7 +4,6 @@ import { cooldownRemaining, MAX_HAPPINESS, petStatus } from './pets.ts';
 const definition = {
 	id: 'cat',
 	coat: 'ginger' as const,
-	homeTile: { column: 2, row: 2 },
 	stroke: { bond: 2, happiness: 10, cooldownMs: 100 },
 	bondLevels: [0, 20, 60],
 	decayMs: 1000,

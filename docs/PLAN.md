@@ -4,7 +4,7 @@ Slow Sundays is a calm 3D game for the browser about one cat, Sundae, in one cos
 
 Status: the owner chose this direction on 2026-12-29 and set the look on 2026-12-30: the style sheet of the farm game, moved indoors. It replaces the farm game. The first version of the living room is in the game (Stage 1).
 
-The farm game is complete up to its Stage 3 at commit `07d2cad`. Its plan is in the git history of this file. The farm code stays in the repo until Stage 4 removes it.
+The farm game is complete up to its Stage 3 at commit `07d2cad`. Its plan is in the git history of this file. The farm code, models and textures are gone from the repo.
 
 ## 1. Decisions
 
@@ -102,20 +102,20 @@ The game goes both ways, as with the real Sundae: the player hides first, she fi
 
 ## 4. Architecture
 
-The layers from the farm game stay. The table shows what changes in each one.
+The layers come from the farm game. The table shows what still changes in each one.
 
 | Folder | Content | Change |
 |---|---|---|
-| `src/lib/core/` | The simulation: state, commands, needs, decisions, bond | Add needs, decisions and hide-and-seek. Remove plots and coins. |
-| `src/lib/content/` | Definitions as data | Replace crops, plots, stall and shop with furniture, toys, movements and hiding places. |
-| `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | Add a migration that keeps the bond and drops the farm data. |
+| `src/lib/core/` | The simulation: state, commands, needs, decisions, bond | Add needs and decisions. |
+| `src/lib/content/` | Definitions as data | Furniture, gifts, games and hiding places are in place. Add toys and movements. |
+| `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | Keep. A save from the farm game keeps the cat, the bond and the gifts, and the old save stays as a backup. |
 | `src/lib/session/` | The live game | Keep. |
-| `src/lib/scene/` | Threlte components | Replace the island and the farm with the room, the objects and Sundae. |
-| `src/lib/hud/` | Svelte components | Remove the seed bar, the shop and the sell sheet. Keep the pet sheet and the settings. |
+| `src/lib/scene/` | Threlte components | Keep. The room, the objects and Sundae are in place. |
+| `src/lib/hud/` | Svelte components | Keep. |
 | `src/lib/quality/` | The quality tiers and the reduce-motion flag | Keep. The tiers change the particles only, not the sharpness. |
 | `src/lib/effects/` | The particles | Keep. |
-| `src/lib/audio/`, `src/lib/messages/`, `src/lib/assets/` | Audio, strings, asset manifest | Keep, with new content. |
-| `tools/assets/` | The asset pipeline scripts | Add the cat script. |
+| `src/lib/audio/`, `src/lib/messages/`, `src/lib/assets/` | Audio, strings, design tokens | Keep, with new content. |
+| `tools/assets/` | The asset scripts: cat, icons, sounds, tokens | Keep. |
 
 ### Rules
 
@@ -136,7 +136,7 @@ The layers from the farm game stay. The table shows what changes in each one.
 | Triangles on screen | 150k or fewer |
 | Initial download | 5 MB or less |
 
-The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. The cat is outside these limits: approximately 23,000 triangles for the whole cat, in a file of approximately 160 KB.
+The cat has approximately 23,000 triangles, in a file of approximately 160 KB.
 
 ## 5. Stages
 
@@ -159,7 +159,7 @@ Each stage ends with a check on a real phone. The riskiest questions come first.
 
 ### Stage 4: The whole game
 
-- Scope: bond unlocks and moments, day and night, new sounds, and the removal of the farm code.
+- Scope: bond unlocks and moments, day and night.
 - Exit condition: a new player gets to the second bond level with no help.
 
 ### Stage 5: Release

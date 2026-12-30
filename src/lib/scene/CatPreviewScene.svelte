@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { T } from '@threlte/core';
 	import { interactivity } from '@threlte/extras';
-	import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+	import { MathUtils, MeshLambertMaterial, Vector3, type PerspectiveCamera } from 'three';
 	import Background from './Background.svelte';
 	import { tokens } from '#lib/assets/tokens.ts';
-	import { island } from '#lib/content/island.ts';
-	import { gridBounds, tileToWorld } from '#lib/core/grid.ts';
+	import { room } from '#lib/content/room.ts';
+	import { gridBounds } from '#lib/core/grid.ts';
 	import CameraRig from './CameraRig.svelte';
 	import Cat from './Cat.svelte';
-	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
 	import Particles from './Particles.svelte';
 	import type { Coat } from './cat/geometry.ts';
 	import type { Mode } from './cat/poses.ts';
+	import { buildShell } from './room/furniture.ts';
 
 	type View = 'game' | 'near' | 'close' | 'front';
 
@@ -22,7 +22,6 @@
 	const AZIMUTH = MathUtils.degToRad(45);
 	const SPACING = 0.78;
 	const THREE_QUARTER = AZIMUTH - 0.55;
-	const CENTRE = { column: 5.5, row: 5.5 };
 
 	const SHOTS: Record<Exclude<View, 'game'>, { distance: number; polar: number; lift: number }> = {
 		near: { distance: 9, polar: 42, lift: 0.3 },
@@ -30,15 +29,16 @@
 		front: { distance: 6.5, polar: 74, lift: 0.35 }
 	};
 
-	const bounds = gridBounds(island);
-	const middle = tileToWorld(island, CENTRE);
+	const bounds = gridBounds(room);
+	const shell = buildShell();
+	const shellMaterial = new MeshLambertMaterial({ vertexColors: true });
 
 	const cats: { mode: Mode; x: number; z: number; heading: number }[] = (
 		['walk', 'sit', 'sleep', 'sploot'] as const
 	).map((mode, index) => ({
 		mode,
-		x: middle.x + (index - 1.5) * SPACING,
-		z: middle.z - (index - 1.5) * SPACING,
+		x: (index - 1.5) * SPACING,
+		z: (1.5 - index) * SPACING,
 		heading: mode === 'sploot' ? THREE_QUARTER + 1.5 : THREE_QUARTER
 	}));
 
@@ -48,11 +48,11 @@
 			? null
 			: new Vector3()
 					.setFromSphericalCoords(shot.distance, MathUtils.degToRad(shot.polar), AZIMUTH)
-					.add(new Vector3(middle.x, shot.lift, middle.z))
+					.add(new Vector3(0, shot.lift, 0))
 	);
 
 	function aim(camera: PerspectiveCamera) {
-		camera.lookAt(middle.x, shot?.lift ?? 0, middle.z);
+		camera.lookAt(0, shot?.lift ?? 0, 0);
 	}
 
 	interactivity();
@@ -74,7 +74,7 @@
 	{/key}
 {/if}
 <Lights reach={4} sunAt={[2.5, 13, 11]} bounce={palette.plaster} />
-<Island grid={island} />
+<T.Mesh geometry={shell} material={shellMaterial} receiveShadow />
 <Particles />
 
 {#each cats as pin (pin.mode)}

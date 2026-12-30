@@ -1,5 +1,11 @@
-import type { GridDefinition } from '#lib/content/island.ts';
-import { gridBounds, tileToWorld, type GroundBounds, type GroundPoint, type Tile } from './grid.ts';
+import {
+	gridBounds,
+	tileToWorld,
+	type GridDefinition,
+	type GroundBounds,
+	type GroundPoint,
+	type Tile
+} from './grid.ts';
 
 const SIGHT_STEP = 0.08;
 

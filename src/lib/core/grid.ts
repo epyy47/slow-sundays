@@ -1,4 +1,8 @@
-import type { GridDefinition } from '#lib/content/island.ts';
+export interface GridDefinition {
+	columns: number;
+	rows: number;
+	tileSize: number;
+}
 
 export interface Tile {
 	column: number;

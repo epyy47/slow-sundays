@@ -34,9 +34,5 @@ export function soundPath(recording: string): string {
 
 // A command without a sound here is silent. The scene plays what the cat does.
 export const commandSounds: Record<string, SoundId> = {
-	plant: 'select',
-	harvest: 'select',
-	sell: 'gift',
-	buy: 'gift',
 	give: 'gift'
 };

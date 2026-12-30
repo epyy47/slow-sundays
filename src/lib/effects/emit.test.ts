@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { linearRgb } from './colour.ts';
 import { emit, FADE_COUNT, FADE_SECONDS } from './emit.ts';
 import { FIELD, ParticlePool } from './pool.ts';
 import { SHAPES, type EffectRecipe } from './recipes.ts';
@@ -113,14 +112,6 @@ describe('emit with full motion', () => {
 		expect(reds.length).toBeGreaterThan(0);
 		expect(greens.length).toBeGreaterThan(0);
 		expect(reds.length + greens.length).toBe(8);
-	});
-
-	it('gives every second particle the tint', () => {
-		const pool = new ParticlePool(32);
-		emit(pool, recipe, 0, 0, 0, 'full', sequence(), '#0000ff');
-		const [, , blue] = linearRgb('#0000ff');
-		const tinted = slots(pool).filter((slot) => pool.get(slot, FIELD.B) === blue);
-		expect(tinted).toHaveLength(4);
 	});
 });
 

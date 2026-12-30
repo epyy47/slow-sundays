@@ -8,11 +8,11 @@ The living room uses the look of the style sheet below: bright colours, chunky s
 - Sundae: broad flat facets with soft edges, in her own brown tabby markings with a white chest and paws. Simple chest fluff, round amber eyes, a small mouth, pale whiskers, and dark tufts on the ears. This replaces the striped cat of the style sheet.
 - Light: one warm sun from the front left, so that the shadows fall where the player sees them. Each shadow has a clear edge.
 
-## Farm (previous game)
+## Style sheet
 
 ![The Slow Sundays style sheet](style-sheet.webp)
 
-The style sheet is the reference for each Stage 3 asset. It was approved on 2026-12-28. Codex generated the image from a screenshot of the pack models in the scene.
+The style sheet comes from the farm game that came before the living room. It is still the reference for the colours, the shapes and the mood. It was approved on 2026-12-28, and Codex generated it.
 
 ### Palette
 
@@ -20,18 +20,13 @@ The source of the colours is `tools/assets/tokens.json`. The command `pnpm asset
 
 | Token | Colour | Use |
 |---|---|---|
-| `grassLight` | `#a7cf28` | Light grass tile |
-| `grassDark` | `#6ca42d` | Dark grass tile |
-| `soil` | `#c36a32` | Island slab |
-| `tilled` | `#7b4826` | Plot soil |
-| `sand` | `#fdc96e` | Shore |
-| `water` | `#48ccbd` | Sea |
-| `wood` | `#d78137` | Fences, frames, crates |
-| `roof` | `#fd554a` | Roofs and awnings |
-| `catFur` | `#ec8d32` | Cat body |
-| `catCream` | `#fde4b3` | Cat ruff, chest, tail tip, paws |
-| `coin` | `#fdce31` | Coins |
-| `heart` | `#f98a93` | Hearts |
+| `soil` | `#c36a32` | Hide-and-seek button, box shade |
+| `sand` | `#fdc96e` | Hide-and-seek button, food puffs |
+| `water` | `#48ccbd` | Background |
+| `catFur` | `#ec8d32` | Cat on the hide-and-seek button |
+| `catCream` | `#fde4b3` | Food puffs |
+| `spark` | `#fdce31` | Sparkles |
+| `heart` | `#f98a93` | Hearts, bond bar |
 | `page` | `#fef6e6` | Splash background |
 | `sheet` | `#fef3dc` | HUD sheet |
 | `row` | `#fef7e7` | HUD list row |
@@ -39,19 +34,12 @@ The source of the colours is `tools/assets/tokens.json`. The command `pnpm asset
 | `buttonShade` | `#d77e07` | HUD button edge |
 | `ink` | `#7e3912` | HUD text |
 | `track` | `#fae4c2` | HUD tracks, disabled buttons, close button |
-| `selected` | `#fedea5` | Selected seed |
 
-The image is the reference for the mood. The token values are samples from the image, and the scene check can adjust them.
+The image is the reference for the mood. The token values are samples from the image.
 
 ### Rules
 
-- Light: one warm sun and a warm ambient light. Shadows are soft and short.
-- 3D shapes: the pack models set the shapes. The style sheet does not add detail to them.
+- Light: one warm sun and a warm ambient light. Each shadow has a clear edge.
+- 3D shapes: broad and chunky, made in code.
 - Icons: a soft-shaded illustration with a thick dark-brown outline and one highlight. Each icon set comes from one Codex batch with this image as the reference.
 - HUD: cream panels with large radii, amber pill buttons with a darker lower edge, and brown text in a rounded display font.
-
-### Differences from the game
-
-- The game island is a square of 12 by 12 tiles. The octagon in the image is not a target.
-- The game cat is procedural, from round shapes. The image shows the colours, the proportions and the three poses, not the level of detail.
-- The game has 6 plots.

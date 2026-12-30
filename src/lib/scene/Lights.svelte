@@ -6,18 +6,13 @@
 
 	interface Props {
 		staticShadows?: boolean;
-		reach?: number;
-		sunAt?: [number, number, number];
+		reach: number;
+		sunAt: [number, number, number];
 		// Light bounced up from the floor.
-		bounce?: string;
+		bounce: string;
 	}
 
-	let {
-		staticShadows = false,
-		reach = 12,
-		sunAt = [-6, 18, 8],
-		bounce = palette.ground
-	}: Props = $props();
+	let { staticShadows = false, reach, sunAt, bounce }: Props = $props();
 
 	const { renderer, invalidate } = useThrelte();
 

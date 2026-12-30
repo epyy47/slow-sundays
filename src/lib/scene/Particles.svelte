@@ -2,28 +2,11 @@
 	import { onDestroy } from 'svelte';
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { Matrix4, Quaternion, Vector3 } from 'three';
-	import type { GroundBounds } from '#lib/core/grid.ts';
 	import { FIELD } from '#lib/effects/pool.ts';
-	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { buildParticleMesh } from './particleMesh.ts';
-	import { drift, pool } from './particles.ts';
-
-	let { bounds }: { bounds?: GroundBounds } = $props();
+	import { pool } from './particles.ts';
 
 	const MAX_STEP_S = 0.1;
-
-	// --- Petals ---
-	const PETALS_PER_SECOND = 1.4;
-	const PETAL_MIN_Y = 2.8;
-	const PETAL_MAX_Y = 3.6;
-	const PETAL_UPWIND = 3;
-	const PETAL_DOWNWIND = 1;
-
-	// --- Water glints ---
-	const GLINTS_PER_SECOND = 5;
-	const GLINT_Y = -1.07;
-	const SHORE_REACH = 1.9;
-	const GLINT_BAND = 4;
 
 	const { camera, invalidate } = useThrelte();
 	const particles = buildParticleMesh(pool.capacity);
@@ -36,51 +19,6 @@
 	const facing = new Quaternion();
 	const roll = new Quaternion();
 	const turn = new Quaternion();
-
-	const density = $derived(bounds === undefined ? 0 : quality.effectsDensity);
-
-	let petalClock = 0;
-	let glintClock = 0;
-
-	function between(min: number, max: number): number {
-		return min + Math.random() * (max - min);
-	}
-
-	// --- Ambient ---
-	function spawnPetal(area: GroundBounds) {
-		drift(
-			'petal',
-			between(area.minX - PETAL_UPWIND, area.maxX - PETAL_DOWNWIND),
-			between(PETAL_MIN_Y, PETAL_MAX_Y),
-			between(area.minZ - PETAL_DOWNWIND, area.maxZ)
-		);
-	}
-
-	function spawnGlint(area: GroundBounds) {
-		const out = SHORE_REACH + Math.random() * GLINT_BAND;
-		const reach = SHORE_REACH + GLINT_BAND;
-		const side = Math.floor(Math.random() * 4);
-		if (side < 2) {
-			const x = between(area.minX - reach, area.maxX + reach);
-			drift('glint', x, GLINT_Y, side === 0 ? area.maxZ + out : area.minZ - out);
-		} else {
-			const z = between(area.minZ - reach, area.maxZ + reach);
-			drift('glint', side === 2 ? area.maxX + out : area.minX - out, GLINT_Y, z);
-		}
-	}
-
-	function spawnAmbient(area: GroundBounds, amount: number) {
-		petalClock += amount * PETALS_PER_SECOND;
-		while (petalClock >= 1) {
-			petalClock -= 1;
-			spawnPetal(area);
-		}
-		glintClock += amount * GLINTS_PER_SECOND;
-		while (glintClock >= 1) {
-			glintClock -= 1;
-			spawnGlint(area);
-		}
-	}
 
 	// --- Instances ---
 	function write() {
@@ -119,9 +57,7 @@
 
 	useTask(
 		(delta) => {
-			const step = Math.min(delta, MAX_STEP_S);
-			if (bounds !== undefined && density > 0) spawnAmbient(bounds, step * density);
-			if (pool.count > 0) pool.step(step);
+			if (pool.count > 0) pool.step(Math.min(delta, MAX_STEP_S));
 			if (pool.count === 0) {
 				hide();
 				return;
@@ -131,14 +67,6 @@
 		},
 		{ autoInvalidate: false }
 	);
-
-	// --- Ambient off ---
-	$effect(() => {
-		if (density > 0) return;
-		petalClock = 0;
-		glintClock = 0;
-		pool.clear();
-	});
 
 	onDestroy(() => {
 		pool.clear();
