@@ -36,9 +36,7 @@ const content = {
 			consumable: false
 		}
 	],
-	furniture: [
-		{ id: 'perch', activity: 'climb', kind: 'climb', bond: 4, happiness: 15, cooldownMs: 300 }
-	],
+	furniture: [{ id: 'perch', kind: 'climb', bond: 4, happiness: 15, cooldownMs: 300 }],
 	pets: [
 		{
 			id: 'cat',

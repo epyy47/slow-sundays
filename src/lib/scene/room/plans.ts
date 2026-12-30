@@ -1,4 +1,4 @@
-import type { Activity } from '#lib/content/room.ts';
+import type { Activity, HidingPlaceId } from '#lib/content/room.ts';
 import { obstacles, room } from '#lib/content/room.ts';
 import { gridBounds, tileToWorld, type GroundPoint } from '#lib/core/grid.ts';
 import {
@@ -13,6 +13,7 @@ import {
 import type { EyeStyle } from '../cat/geometry.ts';
 import type { Mode } from '../cat/poses.ts';
 import { SPOTS } from './furniture.ts';
+import { places } from './hiding.ts';
 
 export interface Spot extends GroundPoint {
 	y: number;
@@ -237,6 +238,26 @@ const plans: Record<Activity, (from: GroundPoint, reward: Step[]) => Step[]> = {
 
 export function planActivity(activity: Activity, at: Spot, reward: Step[]): Step[] {
 	return after(at, (from) => plans[activity](from, reward));
+}
+
+// Off she goes, to anywhere but the place where she will hide.
+export function planDash(at: Spot, random: () => number): Step[] {
+	return after(at, (from) => {
+		const far = roomy.filter((point) => Math.hypot(point.x - from.x, point.z - from.z) > 1.5);
+		return walkTo(from, far[Math.floor(random() * far.length)], RUN);
+	});
+}
+
+// Out of her hiding place, proud of herself.
+export function planOut(id: HidingPlaceId, reward: Step[]): Step[] {
+	const { exit, crawl } = places[id];
+	const to = ground(exit);
+	return [
+		crawl ? { type: 'move', to, speed: RUN, tucked: true } : { type: 'jump', to },
+		...reward,
+		{ type: 'stay', mode: 'sit', seconds: 3.4, eyes: 'happy', face: FRONT },
+		{ type: 'rest' }
+	];
 }
 
 // Up to the ball, stopping one paw away from it.

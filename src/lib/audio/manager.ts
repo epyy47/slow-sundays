@@ -36,6 +36,8 @@ export function createAudioManager(sounds: Record<SoundId, SoundDefinition>): Au
 			const gain = context.createGain();
 			oscillator.type = sound.wave;
 			oscillator.frequency.setValueAtTime(note.frequency, start);
+			if (note.glideTo !== undefined)
+				oscillator.frequency.linearRampToValueAtTime(note.glideTo, end);
 			gain.gain.setValueAtTime(SILENT, start);
 			gain.gain.linearRampToValueAtTime(sound.volume, start + ATTACK_S);
 			gain.gain.exponentialRampToValueAtTime(SILENT, end);

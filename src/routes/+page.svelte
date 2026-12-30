@@ -4,6 +4,7 @@
 	import MuteButton from '#lib/hud/MuteButton.svelte';
 	import PetButton from '#lib/hud/PetButton.svelte';
 	import PetSheet from '#lib/hud/PetSheet.svelte';
+	import HideAndSeek from '#lib/hud/HideAndSeek.svelte';
 	import SaveWarning from '#lib/hud/SaveWarning.svelte';
 	import Splash from '#lib/hud/Splash.svelte';
 	import UpdateNotice from '#lib/hud/UpdateNotice.svelte';
@@ -12,6 +13,7 @@
 	import { REDUCED_MOTION_QUERY } from '#lib/quality/motion.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import Scene from '#lib/scene/Scene.svelte';
+	import { hideAndSeek } from '#lib/session/seek.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 
 	let petOpen = $state(false);
@@ -45,7 +47,10 @@
 {/if}
 
 <MuteButton />
-<PetButton onopen={() => (petOpen = true)} />
+{#if !hideAndSeek.busy}
+	<PetButton onopen={() => (petOpen = true)} />
+{/if}
+<HideAndSeek />
 <SaveWarning />
 <PetSheet open={petOpen} onclose={() => (petOpen = false)} />
 <Splash />

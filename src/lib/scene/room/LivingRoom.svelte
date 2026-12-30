@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { T } from '@threlte/core';
+	import { T, useTask, useThrelte } from '@threlte/core';
 	import { interactivity, type IntersectionEvent } from '@threlte/extras';
-	import { DoubleSide, MeshLambertMaterial } from 'three';
+	import { DoubleSide, Group, MeshLambertMaterial } from 'three';
 	import Cat from '../Cat.svelte';
 	import ContactShade from './ContactShade.svelte';
 	import {
@@ -13,10 +13,13 @@
 		buildShell,
 		buildSofa,
 		buildTower,
+		buildTree,
 		buildTunnel,
 		ROOM_HALF
 	} from './furniture.ts';
+	import { hideAndSeek } from '#lib/session/seek.svelte.ts';
 	import { palette } from '../palette.ts';
+	import { isShaking, PIVOTS, room as hiding, stepShakes, tiltOf } from './hiding.ts';
 	import Laser from './Laser.svelte';
 	import type { Triple } from './shapes.ts';
 	import { requestRoom } from './requests.ts';
@@ -33,13 +36,54 @@
 	const tunnel = buildTunnel();
 	const still = { shell: buildShell(), decor: buildDecor(), shadow: buildFloorShadow() };
 	const usable = [
-		{ geometry: buildSofa(), material },
-		{ geometry: buildTower(), material },
-		{ geometry: buildCarton(), material },
-		{ geometry: buildBowls(), material },
-		{ geometry: tunnel.cloth, material: clothMaterial },
-		{ geometry: tunnel.trim, material }
+		{ id: 'sofa', geometry: buildSofa(), material },
+		{ id: 'tower', geometry: buildTower(), material },
+		{ id: 'bowl', geometry: buildBowls(), material },
+		{ id: 'tunnel', geometry: tunnel.cloth, material: clothMaterial },
+		{ id: 'tunnel', geometry: tunnel.trim, material },
+		{ id: 'tree', geometry: buildTree(), material }
 	];
+	const carton = { open: buildCarton(), shut: buildCarton(true) };
+	let boxShut = $state(false);
+
+	// --- Shaking furniture ---
+	// Each piece turns around a point on the floor below it.
+	const { invalidate, renderer } = useThrelte();
+	const pivots = Object.entries(PIVOTS).map(([id, at]) => {
+		const group = new Group();
+		group.position.set(...at);
+		return { id, group };
+	});
+
+	function pivotOf(id: string): Group {
+		const pivot = pivots.find((entry) => entry.id === id);
+		if (pivot === undefined) throw new Error(`No pivot for ${id}`);
+		return pivot.group;
+	}
+
+	function offsetOf(id: string): Triple {
+		const { x, y, z } = pivotOf(id).position;
+		return [-x, -y, -z];
+	}
+
+	useTask(
+		(delta) => {
+			if (boxShut !== hiding.boxShut) {
+				boxShut = hiding.boxShut;
+				renderer.shadowMap.needsUpdate = true;
+				invalidate();
+			}
+			if (!isShaking()) return;
+			stepShakes(delta);
+			for (const { id, group } of pivots) {
+				const tilt = tiltOf(id);
+				group.rotation.set(tilt * 0.6, 0, tilt);
+			}
+			renderer.shadowMap.needsUpdate = true;
+			invalidate();
+		},
+		{ autoInvalidate: false }
+	);
 
 	// Plain boxes take the taps. A test against the real shapes runs on every finger move, and it
 	// goes through all their triangles.
@@ -49,10 +93,13 @@
 		{ id: 'tower', at: [3.15, 1.25, -3.15], size: [1.5, 2.5, 1.5] },
 		{ id: 'box', at: [3, 0.38, 1], size: [1.9, 0.76, 1.9] },
 		{ id: 'bowl', at: [-0.44, 0.15, 3.55], size: [1.62, 0.3, 0.82] },
-		{ id: 'tunnel', at: [-3.2, 0.76, 1.5], size: [1.55, 1.55, 2.4] }
+		{ id: 'tunnel', at: [-3.2, 0.76, 1.5], size: [1.55, 1.55, 2.4] },
+		{ id: 'tree', at: [-3.3, 1.2, -3.3], size: [1.35, 2.4, 1.35] }
 	];
 
 	function tapFurniture(event: IntersectionEvent<MouseEvent>, id: string) {
+		// The tree is only of use in hide-and-seek.
+		if (id === 'tree' && hideAndSeek.phase !== 'seeking') return;
 		// She lies inside the box of the sofa or the tower. A tap on her must pass through to her.
 		const onCat = event.intersections.some((hit) => hit.object.name === CAT_TARGET);
 		if (onCat && cat.at === null) return;
@@ -66,7 +113,11 @@
 	}
 
 	onDestroy(() => {
-		for (const geometry of [...Object.values(still), ...usable.map((entry) => entry.geometry)]) {
+		for (const geometry of [
+			...Object.values(still),
+			...Object.values(carton),
+			...usable.map((entry) => entry.geometry)
+		]) {
 			geometry.dispose();
 		}
 		material.dispose();
@@ -90,14 +141,27 @@
 
 <!-- Furniture -->
 {#each usable as entry (entry.geometry.uuid)}
+	<T is={pivotOf(entry.id)} dispose={false}>
+		<T.Mesh
+			geometry={entry.geometry}
+			material={entry.material}
+			position={offsetOf(entry.id)}
+			castShadow
+			receiveShadow
+			dispose={false}
+		/>
+	</T>
+{/each}
+<T is={pivotOf('box')} dispose={false}>
 	<T.Mesh
-		geometry={entry.geometry}
-		material={entry.material}
+		geometry={boxShut ? carton.shut : carton.open}
+		{material}
+		position={offsetOf('box')}
 		castShadow
 		receiveShadow
 		dispose={false}
 	/>
-{/each}
+</T>
 {#each targets as target (target.at.join())}
 	<T.Mesh
 		position={target.at}

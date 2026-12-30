@@ -1,7 +1,21 @@
-export type SoundId = 'plant' | 'harvest' | 'sell' | 'select' | 'buy' | 'give' | 'stroke' | 'chomp';
+export type SoundId =
+	| 'plant'
+	| 'harvest'
+	| 'sell'
+	| 'select'
+	| 'buy'
+	| 'give'
+	| 'stroke'
+	| 'chomp'
+	| 'meow'
+	| 'rustle'
+	| 'empty'
+	| 'found';
 
 export interface SoundNote {
 	frequency: number;
+	// The note slides to this frequency.
+	glideTo?: number;
 	startMs: number;
 	durationMs: number;
 }
@@ -73,6 +87,41 @@ export const sounds: Record<SoundId, SoundDefinition> = {
 		wave: 'triangle',
 		volume: 0.3,
 		notes: [0, 350, 700, 1050].map((startMs) => ({ frequency: 392, startMs, durationMs: 60 }))
+	},
+	meow: {
+		wave: 'triangle',
+		volume: 0.3,
+		notes: [
+			{ frequency: 520, glideTo: 860, startMs: 0, durationMs: 190 },
+			{ frequency: 860, glideTo: 560, startMs: 130, durationMs: 380 }
+		]
+	},
+	rustle: {
+		wave: 'triangle',
+		volume: 0.16,
+		notes: [0, 90, 170, 280, 350].map((startMs, index) => ({
+			frequency: index % 2 ? 210 : 260,
+			startMs,
+			durationMs: 60
+		}))
+	},
+	empty: {
+		wave: 'sine',
+		volume: 0.4,
+		notes: [
+			{ frequency: 330, glideTo: 300, startMs: 0, durationMs: 130 },
+			{ frequency: 247, glideTo: 196, startMs: 140, durationMs: 240 }
+		]
+	},
+	found: {
+		wave: 'triangle',
+		volume: 0.4,
+		notes: [
+			{ frequency: 523, startMs: 0, durationMs: 110 },
+			{ frequency: 659, startMs: 90, durationMs: 110 },
+			{ frequency: 784, startMs: 180, durationMs: 110 },
+			{ frequency: 1047, startMs: 270, durationMs: 320 }
+		]
 	}
 };
 
