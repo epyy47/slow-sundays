@@ -78,6 +78,8 @@ class Session {
 			this.#audio.setMuted(this.muted);
 		}
 
+		this.#audio.preload();
+
 		const onGesture = () => {
 			this.#audio.unlock();
 		};

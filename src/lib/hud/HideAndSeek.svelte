@@ -8,14 +8,36 @@
 
 	const shut = $derived(hideAndSeek.phase === 'counting');
 	const text = $derived.by(() => {
+		if (hideAndSeek.phase === 'choosing') return messages.seek.choosing(name);
+		if (hideAndSeek.phase === 'sought') return messages.seek.sought(name);
 		if (hideAndSeek.phase === 'seeking') {
 			const { wrong } = hideAndSeek;
 			return wrong === null ? messages.seek.seeking(name) : messages.seek.wrong(wrong);
 		}
 		if (hideAndSeek.phase === 'found') {
+			if (hideAndSeek.hider === 'player') return messages.seek.caught(name);
 			return hideAndSeek.gaveUp ? messages.seek.gaveUp(name) : messages.seek.found(name);
 		}
 		return null;
+	});
+
+	// The one thing to do besides tapping the room.
+	const action = $derived.by(() => {
+		switch (hideAndSeek.phase) {
+			case 'choosing':
+				return { label: messages.seek.stop, run: hideAndSeek.stop };
+			case 'sought':
+				return { label: messages.seek.wiggle, run: hideAndSeek.wiggle };
+			case 'seeking':
+				return { label: messages.seek.call, run: hideAndSeek.call };
+			case 'found':
+				return {
+					label: hideAndSeek.hider === 'player' ? messages.seek.catNext : messages.seek.playerNext,
+					run: hideAndSeek.start
+				};
+			default:
+				return null;
+		}
 	});
 </script>
 
@@ -54,8 +76,8 @@
 				<p>{text}</p>
 			{/if}
 		</div>
-		{#if hideAndSeek.phase === 'seeking'}
-			<button type="button" class="call" onclick={hideAndSeek.call}>{messages.seek.call}</button>
+		{#if action !== null}
+			<button type="button" class="action" onclick={action.run}>{action.label}</button>
 		{/if}
 	</div>
 {/if}
@@ -194,10 +216,14 @@
 		background: var(--sheet);
 		color: var(--ink);
 		box-shadow: var(--shadow-float);
+		max-width: calc(100vw - 4rem);
+		box-sizing: border-box;
 		font-size: 1.125rem;
+		text-align: center;
+		text-wrap: balance;
 	}
 
-	.call {
+	.action {
 		min-height: 2.75rem;
 		padding: 0.5rem 1.5rem;
 		border-radius: var(--radius-pill);

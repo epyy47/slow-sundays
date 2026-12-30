@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	call,
+	CHOOSE_SECONDS,
 	COUNT_SECONDS,
 	countAt,
 	createSeek,
@@ -9,18 +10,31 @@ import {
 	FOUND_SECONDS,
 	GIGGLE_SECONDS,
 	guess,
+	hideIn,
+	makeNoise,
 	PATIENCE_SECONDS,
+	searched,
 	SHUT_SECONDS,
 	startSeek,
 	stepSeek,
+	stopSeek,
 	tempt,
 	type Seek
 } from './seek.ts';
 
 const places = ['box', 'tunnel', 'sofa'];
+const catHides: Seek = { ...createSeek(), hider: 'cat' };
 
 function counting(random = 0): Seek {
-	return startSeek(createSeek(), places, () => random).seek;
+	return startSeek(catHides, places, () => random).seek;
+}
+
+function choosing(): Seek {
+	return startSeek(createSeek(), places, () => 0).seek;
+}
+
+function sought(random = 0): Seek {
+	return hideIn(choosing(), 'sofa', places, () => random).seek;
 }
 
 function seeking(): Seek {
@@ -28,14 +42,20 @@ function seeking(): Seek {
 }
 
 describe('startSeek', () => {
+	it('lets the player hide first', () => {
+		const { seek, events } = startSeek(createSeek(), places, () => 0);
+		expect(seek).toMatchObject({ phase: 'choosing', hider: 'player', place: null });
+		expect(events).toEqual([{ type: 'wait' }]);
+	});
+
 	it('dashes off to one of the places', () => {
-		const { seek, events } = startSeek(createSeek(), places, () => 0.5);
+		const { seek, events } = startSeek(catHides, places, () => 0.5);
 		expect(seek).toMatchObject({ phase: 'counting', place: 'tunnel', hidden: false });
 		expect(events).toEqual([{ type: 'dash' }]);
 	});
 
 	it('never picks the last place again', () => {
-		const last = { ...createSeek(), place: 'box' };
+		const last: Seek = { ...catHides, last: 'box' };
 		for (const roll of [0, 0.3, 0.6, 0.999, 1]) {
 			expect(startSeek(last, places, () => roll).seek.place).not.toBe('box');
 		}
@@ -52,7 +72,10 @@ describe('counting', () => {
 		const early = stepSeek(counting(), SHUT_SECONDS / 2);
 		expect(early.events).toEqual([]);
 		const shut = stepSeek(early.seek, SHUT_SECONDS);
-		expect(shut.events).toEqual([{ type: 'hide', place: 'box' }]);
+		expect(shut.events).toEqual([
+			{ type: 'hide', place: 'box' },
+			{ type: 'count', number: 3 }
+		]);
 		expect(stepSeek(shut.seek, 0.1).events).toEqual([]);
 	});
 
@@ -60,6 +83,17 @@ describe('counting', () => {
 		const { seek, events } = stepSeek(counting(), COUNT_SECONDS);
 		expect(seek).toMatchObject({ phase: 'seeking', hidden: true });
 		expect(events).toEqual([{ type: 'hide', place: 'box' }]);
+	});
+
+	it('says each number once', () => {
+		let seek = counting();
+		const numbers: number[] = [];
+		for (let time = 0; time < COUNT_SECONDS; time += 0.05) {
+			const step = stepSeek(seek, 0.05);
+			seek = step.seek;
+			for (const event of step.events) if (event.type === 'count') numbers.push(event.number);
+		}
+		expect(numbers).toEqual([3, 2, 1]);
 	});
 
 	it('counts 3, 2, 1', () => {
@@ -131,8 +165,67 @@ describe('outside a round', () => {
 		}
 	});
 
-	it('ends the round and remembers the place', () => {
+	it('ends the round, remembers the place and swaps', () => {
 		const { seek } = stepSeek(guess(seeking(), 'box').seek, FOUND_SECONDS);
-		expect(seek).toEqual({ ...createSeek(), place: 'box' });
+		expect(seek).toEqual({ ...createSeek(), hider: 'player', last: 'box' });
+	});
+
+	it('swaps at once when the next round starts early', () => {
+		const found = searched(sought(), 'sofa').seek;
+		expect(startSeek(found, places, () => 0).seek).toMatchObject({
+			phase: 'counting',
+			hider: 'cat'
+		});
+	});
+});
+
+describe('the player hides', () => {
+	it('sends her to one or two wrong places first', () => {
+		for (const roll of [0, 0.3, 0.7, 1]) {
+			const { seek, events } = hideIn(choosing(), 'sofa', places, () => roll);
+			expect(seek).toMatchObject({ phase: 'sought', place: 'sofa' });
+			expect(seek.route.at(-1)).toBe('sofa');
+			expect(new Set(seek.route).size).toBe(seek.route.length);
+			expect([2, 3]).toContain(seek.route.length);
+			expect(events).toEqual([
+				{ type: 'tuck', place: 'sofa' },
+				{ type: 'search', route: seek.route, first: true }
+			]);
+		}
+	});
+
+	it('takes only a real hiding place', () => {
+		const seek = choosing();
+		expect(hideIn(seek, 'bowl', places, () => 0)).toEqual({ seek, events: [] });
+	});
+
+	it('can stop before the player hides, and keeps the turn', () => {
+		expect(stopSeek(choosing())).toEqual({ seek: createSeek(), events: [{ type: 'relax' }] });
+		expect(stepSeek(choosing(), CHOOSE_SECONDS).seek).toEqual(createSeek());
+		const seek = sought();
+		expect(stopSeek(seek).seek).toBe(seek);
+	});
+
+	it('goes on after a wrong place and ends at the right one', () => {
+		const wrong = searched(sought(), 'box');
+		expect(wrong.events).toEqual([{ type: 'empty', place: 'box' }]);
+		expect(wrong.seek.route).toEqual(['sofa']);
+		const right = searched(wrong.seek, 'sofa');
+		expect(right.seek.phase).toBe('found');
+		expect(right.events).toEqual([{ type: 'caught', place: 'sofa' }]);
+	});
+
+	it('comes straight to wiggling fingers', () => {
+		expect(makeNoise(sought()).events).toEqual([
+			{ type: 'wiggle', place: 'sofa' },
+			{ type: 'search', route: ['sofa'], first: false }
+		]);
+	});
+
+	it('looks at a noise in another place first', () => {
+		const { seek, events } = makeNoise(sought(), 'tunnel', places);
+		expect(seek.route).toEqual(['tunnel', 'box', 'sofa']);
+		expect(events[0]).toEqual({ type: 'rustle', place: 'tunnel' });
+		expect(makeNoise(sought(), 'bowl', places).events).toEqual([]);
 	});
 });

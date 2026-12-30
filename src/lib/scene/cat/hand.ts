@@ -7,7 +7,7 @@ const GLOVE = '#fff3dc';
 const CUFF = '#ee5a4a';
 const STROKE_SPEED = 9;
 const GROW_SECONDS = 0.16;
-const HAND_SIZE = 1.5;
+export const HAND_SIZE = 1.5;
 
 interface Place {
 	at: Vector3;

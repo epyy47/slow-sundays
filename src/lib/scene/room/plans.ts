@@ -31,12 +31,19 @@ export type Step =
 			eyes?: EyeStyle;
 			eating?: boolean;
 			chomping?: boolean;
+			// Nose down, on the trail of something.
+			sniffing?: boolean;
 			// Keeps the tail in line with the body, for tight places.
 			tucked?: boolean;
 	  }
 	| { type: 'kick' }
 	// Tired after a game: she finds some space and sploots.
 	| { type: 'rest' }
+	// Goes to the next place in hide-and-seek.
+	| { type: 'search'; first?: boolean }
+	| { type: 'searched'; place: HidingPlaceId }
+	// Sits with her eyes shut while the player hides.
+	| { type: 'wait' }
 	| { type: 'laserOff' }
 	| { type: 'reward'; id: string };
 
@@ -52,6 +59,7 @@ const REST_RADIUS = 0.85;
 const YARN_GAP = 1.2;
 const WALK = 1.15;
 const RUN = 3;
+const TROT = 2;
 export const FRONT: GroundPoint = { x: 9, z: 9 };
 const ON_FLOOR = 0.045;
 
@@ -256,6 +264,51 @@ export function planOut(id: HidingPlaceId, reward: Step[]): Step[] {
 		crawl ? { type: 'move', to, speed: RUN, tucked: true } : { type: 'jump', to },
 		...reward,
 		{ type: 'stay', mode: 'sit', seconds: 3.4, eyes: 'happy', face: FRONT },
+		{ type: 'rest' }
+	];
+}
+
+const WAITING_SPOT: GroundPoint = { x: 0.1, z: 0.6 };
+
+export function planWait(at: Spot): Step[] {
+	return after(at, (from) => [
+		...walkTo(from, WAITING_SPOT, TROT),
+		{ type: 'stay', mode: 'sit', seconds: 120, eyes: 'sleep', face: FRONT }
+	]);
+}
+
+// One place at a time, so that a noise can change her mind.
+export function planSearch(at: Spot, place: HidingPlaceId, first: boolean): Step[] {
+	const { exit, inside } = places[place];
+	const ready: Step[] = first
+		? [
+				{ type: 'stay', mode: 'sit', seconds: 1.8, eyes: 'sleep' },
+				{ type: 'stay', mode: 'sit', seconds: 0.5, eyes: 'open' }
+			]
+		: [];
+	return [
+		...ready,
+		...after(at, (from) => [
+			...walkTo(from, exit, TROT),
+			{ type: 'stay', mode: 'walk', seconds: 1.5, sniffing: true, face: inside },
+			{ type: 'searched', place },
+			{ type: 'stay', mode: 'sit', seconds: 0.9, eyes: 'open', face: FRONT },
+			{ type: 'search' }
+		])
+	];
+}
+
+// Chases the dot, then goes back to the search.
+export function planDistraction(at: Spot, dot: GroundPoint): Step[] {
+	const chase = planLaser(at, dot).filter((step) => step.type !== 'rest');
+	return [...chase, { type: 'search' }];
+}
+
+export function planCaught(reward: Step[]): Step[] {
+	return [
+		{ type: 'stay', mode: 'sit', seconds: 0.4, eyes: 'happy', face: FRONT },
+		...reward,
+		{ type: 'stay', mode: 'sit', seconds: 4, eyes: 'happy', face: FRONT },
 		{ type: 'rest' }
 	];
 }

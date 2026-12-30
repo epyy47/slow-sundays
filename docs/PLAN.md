@@ -78,7 +78,7 @@ New furniture is a new definition in `content`. A new kind of movement needs a n
 
 ### Hide-and-seek
 
-The game goes both ways, as with the real Sundae. The first half is in the game; the second half comes next.
+The game goes both ways, as with the real Sundae: the player hides first, she finds them, and then they swap.
 
 **Sundae hides.**
 
@@ -87,7 +87,11 @@ The game goes both ways, as with the real Sundae. The first half is in the game;
 - The player taps a place to look. A wrong place shakes, and soon she gives a new clue.
 - There is no countdown to beat and no score. After a long wait she comes out by herself.
 
-**The player hides** (next). The player has no body in the room, only the soft glove that pets her. The glove hides in one of the same places, and Sundae looks for it.
+**The player hides.**
+
+- The player has no body in the room, only the soft glove that pets her. Sundae sits on the rug with her eyes shut while the player taps a place, and the glove ducks in with its fingertips showing.
+- She sniffs at one or two wrong places first. Then she finds the glove, which pets her.
+- Wiggling the fingers makes her come straight away. A tap on another place makes a noise there, and she looks at it first. The laser distracts her.
 
 ### Rules that protect the calm mood
 

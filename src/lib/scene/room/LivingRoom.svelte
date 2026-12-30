@@ -99,7 +99,7 @@
 
 	function tapFurniture(event: IntersectionEvent<MouseEvent>, id: string) {
 		// The tree is only of use in hide-and-seek.
-		if (id === 'tree' && hideAndSeek.phase !== 'seeking') return;
+		if (id === 'tree' && !hideAndSeek.takesTaps) return;
 		// She lies inside the box of the sofa or the tower. A tap on her must pass through to her.
 		const onCat = event.intersections.some((hit) => hit.object.name === CAT_TARGET);
 		if (onCat && cat.at === null) return;

@@ -28,6 +28,7 @@
 		applyEating,
 		applyFlick,
 		applyLeap,
+		applySniff,
 		applyTailSway,
 		applyTuck,
 		applyWalk,
@@ -52,18 +53,32 @@
 	import { stepHand } from './cat/hand.ts';
 	import { applyPose, buildCatRig } from './cat/rig.ts';
 	import { burst } from './particles.ts';
-	import { PIVOTS, places, room, shake, showPeek } from './room/hiding.ts';
+	import Glove from './room/Glove.svelte';
+	import {
+		glove,
+		PIVOTS,
+		places,
+		room,
+		shake,
+		showPeek,
+		tuckGlove,
+		wiggleGlove
+	} from './room/hiding.ts';
 	import Peek from './room/Peek.svelte';
 	import {
 		CAT_RADIUS,
 		FRONT,
 		planActivity,
+		planCaught,
 		planDash,
+		planDistraction,
 		planIdle,
 		planLaser,
 		planOut,
 		planRest,
+		planSearch,
 		planToYarn,
+		planWait,
 		type Spot,
 		type Step
 	} from './room/plans.ts';
@@ -126,6 +141,8 @@
 	const FAR_BELOW = -50;
 	const APPEAR_SECONDS = 0.24;
 	const GLIMPSE_SECONDS = 0.9;
+	const CUDDLE_SECONDS = 2.4;
+	const CRUNCH_SECONDS = 0.62;
 	const rewards: RewardDefinition[] = [...furniture, ...games];
 
 	// --- Feedback heights ---
@@ -154,6 +171,9 @@
 	let headingGoal = START_HEADING;
 	let stayed = 0;
 	let eating = 0;
+	let sniffing = 0;
+	let heard = false;
+	let crunches = 0;
 	let chomping = 0;
 	let nibbled = false;
 	let kissed = false;
@@ -195,6 +215,8 @@
 	function start(plan: Step[], keepLaser = false) {
 		if (!keepLaser) laser.on = false;
 		stayed = 0;
+		heard = false;
+		crunches = 0;
 		chases = 0;
 		steps = plan;
 	}
@@ -203,6 +225,14 @@
 		if (pinned) return;
 		if (away) {
 			look(event);
+			return;
+		}
+		if (hideAndSeek.phase === 'choosing') {
+			if (event.type === 'furniture') hideAndSeek.hideIn(event.id);
+			return;
+		}
+		if (hideAndSeek.phase === 'sought' && event.type === 'furniture') {
+			hideAndSeek.knock(event.id);
 			return;
 		}
 		// A cat in the air lands first.
@@ -214,7 +244,9 @@
 			laser.x = event.x;
 			laser.z = event.z;
 			laser.on = true;
-			start(planLaser(at, event), true);
+			session.play('laser');
+			const sought = hideAndSeek.phase === 'sought';
+			start(sought ? planDistraction(at, event) : planLaser(at, event), true);
 			return;
 		}
 		const definition = furniture.find((entry) => entry.id === event.id);
@@ -240,15 +272,54 @@
 		laser.z = event.z;
 		laser.on = true;
 		glimpseLeft = GLIMPSE_SECONDS;
+		session.play('laser');
 		hideAndSeek.tempt();
+	}
+
+	// Drops what she does for a new plan. A cat in the air lands first.
+	function turnTo(step: Step) {
+		waiting = null;
+		laser.on = false;
+		if (leap === null) start([step]);
+		else steps = [steps[0], step];
 	}
 
 	function dash() {
 		waiting = null;
 		laser.on = false;
-		// A cat in the air lands first.
 		if (leap !== null) steps = steps.slice(0, 1);
 		else start(planDash(at, Math.random));
+	}
+
+	function search(first: boolean) {
+		const place = hideAndSeek.route.at(0);
+		if (hideAndSeek.phase !== 'sought' || place === undefined) next();
+		else start(planSearch(at, place as HidingPlaceId, first));
+	}
+
+	// The glove comes out of its hiding place and pets her.
+	function catchPlayer(place: HidingPlaceId) {
+		glove.place = null;
+		room.boxShut = false;
+		petting = createPetting();
+		patLeft = CUDDLE_SECONDS;
+		purrProgress = 0;
+		rustle(place);
+		session.play('found');
+		answer();
+		burst('stroke', root.position.x, root.position.y + HEART_Y, root.position.z);
+		start(planCaught([{ type: 'reward', id: HIDE_AND_SEEK }]));
+	}
+
+	// A meow after the little tune, and a purr after that.
+	function answer() {
+		setTimeout(() => session.play('meow'), 350);
+		setTimeout(() => session.play('purr'), 1300);
+	}
+
+	function rustle(place: HidingPlaceId) {
+		shake(place);
+		session.play(places[place].sound);
 	}
 
 	function hide() {
@@ -280,14 +351,39 @@
 		face(exit.x, exit.z);
 		heading = headingGoal;
 		root.visible = true;
-		shake(id);
+		rustle(id);
 		burst('toy', inside.x, inside.y + POP_Y, inside.z);
 		session.play('found');
+		answer();
 		start(planOut(id, [{ type: 'reward', id: HIDE_AND_SEEK }]));
 	}
 
 	function onSeek(event: SeekEvent) {
 		switch (event.type) {
+			case 'wait':
+				turnTo({ type: 'wait' });
+				return;
+			case 'relax':
+				turnTo({ type: 'stay', mode: 'sit', seconds: 2 });
+				return;
+			case 'tuck':
+				room.boxShut = true;
+				tuckGlove(event.place as HidingPlaceId);
+				rustle(event.place as HidingPlaceId);
+				return;
+			case 'wiggle':
+				wiggleGlove();
+				rustle(event.place as HidingPlaceId);
+				return;
+			case 'search':
+				turnTo({ type: 'search', first: event.first });
+				return;
+			case 'caught':
+				catchPlayer(event.place as HidingPlaceId);
+				return;
+			case 'count':
+				if (event.number <= 3) session.play(`count-${event.number as 1 | 2 | 3}`);
+				return;
 			case 'dash':
 				dash();
 				return;
@@ -298,11 +394,11 @@
 				session.play('meow');
 				return;
 			case 'rustle':
-				shake(event.place);
-				session.play('rustle');
+				rustle(event.place as HidingPlaceId);
 				return;
 			case 'peek':
 				showPeek(event.place as HidingPlaceId, event.share);
+				session.play(places[event.place as HidingPlaceId].sound);
 				return;
 			case 'empty': {
 				shake(event.place);
@@ -319,6 +415,7 @@
 	// --- Frame steps ---
 	function stepPlan(delta: number) {
 		eating = 0;
+		sniffing = 0;
 		chomping = 0;
 		if (pinned) return;
 		tucked = false;
@@ -339,7 +436,15 @@
 				speed = 0;
 				if (step.face) face(step.face.x, step.face.z);
 				stayed += delta;
-				if (step.eating) eating = ease(Math.min(1, stayed * 3, (step.seconds - stayed) * 3));
+				if (step.eating) {
+					eating = ease(Math.min(1, stayed * 3, (step.seconds - stayed) * 3));
+					crunch(step.seconds);
+				}
+				if (step.sniffing) {
+					sniffing = ease(Math.min(1, stayed * 4, (step.seconds - stayed) * 4));
+					if (!heard && stayed > 0.35) session.play('sniff');
+					heard ||= stayed > 0.35;
+				}
 				if (step.chomping) chomp(stayed / step.seconds);
 				if (stayed >= step.seconds) next();
 				return;
@@ -349,6 +454,16 @@
 			case 'rest':
 				start(planRest(at, yarn));
 				return;
+			case 'wait':
+				start(planWait(at));
+				return;
+			case 'search':
+				search(step.first ?? false);
+				return;
+			case 'searched':
+				next();
+				hideAndSeek.searched(step.place);
+				return;
 			case 'laserOff':
 				laser.on = false;
 				next();
@@ -357,6 +472,13 @@
 				reward(step.id);
 				next();
 		}
+	}
+
+	function crunch(seconds: number) {
+		const due = Math.floor((stayed - 0.4) / CRUNCH_SECONDS) + 1;
+		if (due <= crunches || stayed > seconds - 0.5) return;
+		crunches = due;
+		session.play('crunch');
 	}
 
 	// Can she sit up here and look at the hand? Not in the air, and not in the tunnel.
@@ -392,7 +514,7 @@
 		if (nibbling) eyes = 'happy';
 		if (nibbling && !nibbled) {
 			nibbled = true;
-			session.play('chomp');
+			for (let bite = 0; bite < 4; bite++) setTimeout(() => session.play('nibble'), bite * 350);
 		}
 		// A love bite: she means it kindly.
 		if (leave > 0 && !kissed) {
@@ -416,6 +538,7 @@
 		// Bats it forward and a little to one side.
 		const turned = Math.atan2(yarn.x - at.x, yarn.z - at.z) + between(-0.6, 0.6);
 		face(yarn.x, yarn.z);
+		session.play('nibble');
 		kickYarn(Math.sin(turned) * KICK_SPEED, Math.cos(turned) * KICK_SPEED);
 		burst('toy', yarn.x, POP_Y, yarn.z);
 		steps = [{ type: 'stay', mode: 'sit', seconds: 0.55 }, ...steps];
@@ -424,6 +547,8 @@
 	function next() {
 		steps = steps.slice(1);
 		stayed = 0;
+		heard = false;
+		crunches = 0;
 	}
 
 	function headingGap(): number {
@@ -480,6 +605,7 @@
 		Object.assign(at, to);
 		leap = null;
 		landing = 1;
+		session.play('land');
 		next();
 		if (waiting === null) return;
 		const event = waiting;
@@ -559,6 +685,7 @@
 				handShown ||
 				flickLeft > 0 ||
 				chomping > 0 ||
+				sniffing > 0 ||
 				ambient !== ambientShown;
 			if (!moving && !ambient && !stale) return;
 			ambientShown = ambient;
@@ -570,6 +697,7 @@
 			const airborne = leap !== null && leap.crouch >= 1;
 			if (leap !== null && airborne) applyLeap(pose, leap.time / leap.seconds);
 			else if (eating > 0) applyEating(pose, time, eating);
+			else if (sniffing > 0) applySniff(pose, time, sniffing);
 			else applyWalk(pose, walkPhase, speed > 0 ? walking : 0);
 			applyCrouch(pose, crouch());
 			if (ambient) {
@@ -597,6 +725,7 @@
 	// --- Feedback ---
 	function purr() {
 		purrProgress = 0;
+		session.play('purr');
 		burst('stroke', root.position.x, root.position.y + HEART_Y, root.position.z);
 	}
 
@@ -661,6 +790,7 @@
 		laser.on = false;
 		walker.at = null;
 		room.boxShut = false;
+		glove.place = null;
 		if (!pinned) hideAndSeek.reset();
 		hitGeometry.dispose();
 		hitMaterial.dispose();
@@ -687,4 +817,5 @@
 
 {#if pin === undefined}
 	<Peek {geometry} scale={MODEL_SCALE} />
+	<Glove {geometry} scale={MODEL_SCALE} />
 {/if}

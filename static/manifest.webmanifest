@@ -1,13 +1,13 @@
 {
 	"name": "Slow Sundays",
 	"short_name": "Slow Sundays",
-	"description": "A cozy farm game about crops, coins and pets.",
+	"description": "A cozy little home for one very fluffy cat.",
 	"id": "/",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
-	"theme_color": "#8fd3dc",
-	"background_color": "#8fd3dc",
+	"theme_color": "#48ccbd",
+	"background_color": "#fef6e6",
 	"icons": [
 		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
 		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

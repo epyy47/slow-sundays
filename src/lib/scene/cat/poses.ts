@@ -295,6 +295,16 @@ export function applyEating(pose: Pose, time: number, weight: number): void {
 	pose.body.rotation[0] += 0.16 * weight;
 }
 
+// --- Sniffing: nose out, with quick little nods ---
+export function applySniff(pose: Pose, time: number, weight: number): void {
+	const nod = Math.sin(time * 22) * 0.035 + Math.sin(time * 5) * 0.05;
+	pose.head.position[1] -= 0.09 * weight;
+	pose.head.position[2] += 0.07 * weight;
+	pose.head.rotation[0] += (0.42 + nod) * weight;
+	pose.head.rotation[1] += Math.sin(time * 3.2) * 0.22 * weight;
+	pose.body.rotation[0] += 0.08 * weight;
+}
+
 // --- Chomp: she turns to the hand, nibbles it lightly, and lets go ---
 export const CHOMP_SECONDS = 2.6;
 const CHOMP_REACH = 0.2;

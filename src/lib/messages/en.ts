@@ -99,6 +99,13 @@ export const messages = {
 	},
 	seek: {
 		start: (name: string) => `Play hide-and-seek with ${name}`,
+		choosing: (name: string) => `${name} is not peeking. Tap a place to hide!`,
+		stop: 'Not now',
+		sought: (name: string) => `${name} is looking for you…`,
+		wiggle: 'Wiggle your fingers',
+		caught: (name: string) => `${name} found you!`,
+		catNext: 'Now she hides',
+		playerNext: 'Now you hide',
 		seeking: (name: string) => `Where is ${name}?`,
 		wrong: (placeId: string) => wrongGuesses[placeId] ?? 'Not there!',
 		call: 'Call her',
