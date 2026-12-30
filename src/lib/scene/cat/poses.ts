@@ -295,6 +295,57 @@ export function applyEating(pose: Pose, time: number, weight: number): void {
 	pose.body.rotation[0] += 0.16 * weight;
 }
 
+// --- Chomp: she turns to the hand, nibbles it lightly, and lets go ---
+export const CHOMP_SECONDS = 2.6;
+const CHOMP_REACH = 0.2;
+const CHOMP_RELEASE = 0.74;
+const NIBBLES = 4;
+
+export interface Chomp {
+	// How far the hand has come from her head to her mouth, and how far it has left again.
+	reach: number;
+	leave: number;
+	nibbling: boolean;
+	mouthOpen: boolean;
+	bite: number;
+}
+
+export function chompAt(progress: number): Chomp {
+	const nibbling = progress > CHOMP_REACH && progress < CHOMP_RELEASE;
+	const beat = ((progress - CHOMP_REACH) / (CHOMP_RELEASE - CHOMP_REACH)) * NIBBLES;
+	const bite = nibbling ? Math.sin((beat % 1) * Math.PI) : 0;
+	return {
+		reach: ease(progress / CHOMP_REACH),
+		leave: ease((progress - CHOMP_RELEASE) / (1 - CHOMP_RELEASE)),
+		nibbling,
+		mouthOpen:
+			(progress > CHOMP_REACH * 0.6 && !nibbling && progress < CHOMP_RELEASE) ||
+			(nibbling && bite < 0.6),
+		bite
+	};
+}
+
+export function applyChomp(pose: Pose, { reach, leave, bite }: Chomp): void {
+	const weight = reach * (1 - leave);
+	pose.head.rotation[1] += 0.16 * weight;
+	pose.head.rotation[2] -= 0.1 * weight;
+	pose.head.rotation[0] += 0.09 * bite * weight;
+	pose.head.position[2] += (0.012 + 0.01 * bite) * weight;
+}
+
+// --- Tail flick: she has had enough ---
+export const FLICK_SECONDS = 1.3;
+
+export function applyFlick(pose: Pose, left: number): void {
+	if (left <= 0) return;
+	const weight = ease(Math.min(1, left * 3));
+	for (let index = 0; index < pose.tail.length; index++) {
+		pose.tail[index][1] += Math.sin(left * 16 - index * 0.7) * 0.2 * weight;
+	}
+	pose.head.rotation[0] -= 0.1 * weight;
+	pose.head.rotation[2] += 0.08 * weight;
+}
+
 // --- Idle ---
 export function applyBreath(pose: Pose, time: number, sleep: number): void {
 	const awake = Math.sin(time * BREATH_SPEED) * BREATH_SIZE * (1 - sleep);

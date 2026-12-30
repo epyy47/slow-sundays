@@ -1,5 +1,6 @@
 import { Group, Mesh, type Object3D } from 'three';
 import { TAIL_SPACING, type CatGeometry, type EyeStyle } from './geometry.ts';
+import { buildHand, type Hand } from './hand.ts';
 import type { Joint, Pose } from './poses.ts';
 
 export interface CatRig {
@@ -7,6 +8,8 @@ export interface CatRig {
 	body: Mesh;
 	head: Mesh;
 	eyes: Mesh;
+	face: Mesh;
+	hand: Hand;
 	legs: Mesh[];
 	tail: Mesh[];
 	geometry: CatGeometry;
@@ -26,7 +29,9 @@ export function buildCatRig(geometry: CatGeometry): CatRig {
 	// --- Head ---
 	const head = new Mesh(geometry.head, material);
 	const eyes = new Mesh(geometry.eyes.open, material);
-	head.add(eyes, new Mesh(geometry.face, material));
+	const face = new Mesh(geometry.faces.shut, material);
+	const hand = buildHand(geometry.hand, material);
+	head.add(eyes, face, hand.mesh);
 
 	// --- Legs ---
 	const legs = Array.from(
@@ -46,7 +51,7 @@ export function buildCatRig(geometry: CatGeometry): CatRig {
 		mesh.castShadow = true;
 		mesh.receiveShadow = true;
 	}
-	return { model, body, head, eyes, legs, tail, geometry };
+	return { model, body, head, eyes, face, hand, legs, tail, geometry };
 }
 
 function place(object: Object3D, joint: Joint): void {

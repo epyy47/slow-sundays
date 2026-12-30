@@ -4,6 +4,7 @@ import {
 	type BufferGeometry,
 	CatmullRomCurve3,
 	Color,
+	ConeGeometry,
 	Mesh,
 	MeshLambertMaterial,
 	type Object3D,
@@ -13,6 +14,7 @@ import {
 	TubeGeometry,
 	Vector3
 } from 'three';
+import { buildHandGeometry } from './hand.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 type Triple = [number, number, number];
@@ -32,6 +34,9 @@ const LINER = new Color('#38200f');
 const AMBER = new Color('#e9a02c');
 const GLINT = new Color('#fff6e6');
 const NOSE = new Color('#c9746a');
+const MOUTH = new Color('#6e2a26');
+const TONGUE = new Color('#ee9691');
+const FANG = new Color('#fffaf0');
 const WHISKER = new Color('#fff6e6');
 const WHISKER_WIDTH = 0.0034;
 // Where each whisker starts on the cheek, and how far it reaches from there.
@@ -53,11 +58,13 @@ const GLINT_SIZE = 0.24;
 const PUPIL_SIZE = 0.8;
 
 export type EyeStyle = 'open' | 'happy' | 'sleep';
+export type MouthStyle = 'shut' | 'open';
 
 export interface CatGeometry {
 	body: BufferGeometry;
 	head: BufferGeometry;
-	face: BufferGeometry;
+	faces: Record<MouthStyle, BufferGeometry>;
+	hand: BufferGeometry;
 	eyes: Record<EyeStyle, BufferGeometry>;
 	leg: BufferGeometry;
 	markedLeg: BufferGeometry;
@@ -140,7 +147,25 @@ function openEye(onFace: FacePoint, side: number, coat: Coat): BufferGeometry[] 
 }
 
 // --- Nose and mouth ---
-function buildFace(onFace: FacePoint, coat: Coat): BufferGeometry {
+function openMouth(onFace: FacePoint): BufferGeometry[] {
+	const { point } = onFace(0, -0.054);
+	const { x, y, z } = point;
+	const fang = (side: number) =>
+		new ConeGeometry(0.0042, 0.012, 6)
+			.rotateX(Math.PI)
+			.translate(x + side * 0.014, y + 0.013, z + 0.007);
+	return [
+		paint(new SphereGeometry(1, 18, 10).scale(0.029, 0.026, 0.008).translate(x, y, z), MOUTH),
+		paint(
+			new SphereGeometry(1, 14, 8).scale(0.018, 0.011, 0.004).translate(x, y - 0.012, z + 0.006),
+			TONGUE
+		),
+		paint(fang(-1), FANG),
+		paint(fang(1), FANG)
+	];
+}
+
+function buildFace(onFace: FacePoint, coat: Coat, mouth: MouthStyle): BufferGeometry {
 	const curl = (side: number) =>
 		line(
 			[
@@ -151,7 +176,7 @@ function buildFace(onFace: FacePoint, coat: Coat): BufferGeometry {
 			].map(([x, y]) => onFace(x, y).point),
 			LINE * 0.72
 		);
-	const parts = [curl(-1), curl(1)];
+	const parts = mouth === 'open' ? openMouth(onFace) : [curl(-1), curl(1)];
 	if (coat === 'tabby') {
 		const { point } = onFace(0, -0.028);
 		const nose = new SphereGeometry(1, 14, 8).scale(0.0165, 0.011, 0.009);
@@ -198,18 +223,32 @@ export function buildCatGeometry(model: Object3D, coat: Coat): CatGeometry {
 	const markedLeg = coat === 'tabby' ? partOf(model, 'leg-marked') : leg;
 	const tail = Array.from({ length: TAIL_COUNT }, (_, index) => partOf(model, `tail-${index}`));
 	const onFace = faceOf(head);
-	const face = buildFace(onFace, coat);
+	const faces: Record<MouthStyle, BufferGeometry> = {
+		shut: buildFace(onFace, coat, 'shut'),
+		open: buildFace(onFace, coat, 'open')
+	};
+	const hand = buildHandGeometry();
 	const eyes: Record<EyeStyle, BufferGeometry> = {
 		open: bothSides((side) => openEye(onFace, side, coat)),
 		happy: bothSides((side) => [archedEye(onFace, side, EYE_ARCH)]),
 		sleep: bothSides((side) => [archedEye(onFace, side, -EYE_ARCH * 0.7)])
 	};
 	const material = new MeshLambertMaterial({ vertexColors: true });
-	const all = [body, head, face, leg, markedLeg, ...tail, ...Object.values(eyes)];
+	const all = [
+		body,
+		head,
+		hand,
+		leg,
+		markedLeg,
+		...tail,
+		...Object.values(faces),
+		...Object.values(eyes)
+	];
 	return {
 		body,
 		head,
-		face,
+		faces,
+		hand,
 		eyes,
 		leg,
 		markedLeg,

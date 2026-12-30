@@ -6,7 +6,7 @@ import { items } from '#lib/content/items.ts';
 import { pets } from '#lib/content/pets.ts';
 import { plots } from '#lib/content/plots.ts';
 import { furniture } from '#lib/content/room.ts';
-import { sounds } from '#lib/content/sounds.ts';
+import { sounds, type SoundId } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
 import { applyCommand, type Command, type CommandResult } from '#lib/core/commands.ts';
 import { createInitialState, type GameState } from '#lib/core/state.ts';
@@ -145,6 +145,10 @@ class Session {
 	};
 
 	// --- Audio ---
+
+	play = (sound: SoundId): void => {
+		this.#audio.play(sound);
+	};
 
 	toggleMute = (): void => {
 		this.muted = !this.muted;

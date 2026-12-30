@@ -14,6 +14,9 @@ export const laser = { x: 0, z: 0, on: false };
 // Where the cat stands, or null while she is up on something.
 export const cat: { at: Pusher | null } = { at: null };
 
+// The name of the shape that takes the taps on the cat.
+export const CAT_TARGET = 'cat-target';
+
 export function kickYarn(x: number, z: number): void {
 	yarn.speedX = x;
 	yarn.speedZ = z;
