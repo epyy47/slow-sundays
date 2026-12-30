@@ -7,6 +7,7 @@
 	import HideAndSeek from '#lib/hud/HideAndSeek.svelte';
 	import SaveWarning from '#lib/hud/SaveWarning.svelte';
 	import Splash from '#lib/hud/Splash.svelte';
+	import StatusBarTint from '#lib/hud/StatusBarTint.svelte';
 	import UpdateNotice from '#lib/hud/UpdateNotice.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import { parseFlags } from '#lib/quality/flags.ts';
@@ -46,6 +47,7 @@
 	<DebugOverlay />
 {/if}
 
+<StatusBarTint color="var(--water)" layer={1} />
 <MuteButton />
 {#if !hideAndSeek.busy}
 	<PetButton onopen={() => (petOpen = true)} />

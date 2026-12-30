@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { pets } from '#lib/content/pets.ts';
+	import StatusBarTint from '#lib/hud/StatusBarTint.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import { hideAndSeek } from '#lib/session/seek.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
@@ -68,6 +69,10 @@
 			<span class="count">{hideAndSeek.count}</span>
 		{/key}
 	</div>
+
+	{#if shut}
+		<StatusBarTint color="var(--ink)" layer={15} />
+	{/if}
 
 	<!-- What is going on -->
 	<div class="talk">

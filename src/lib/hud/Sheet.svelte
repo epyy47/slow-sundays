@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import StatusBarTint from '#lib/hud/StatusBarTint.svelte';
 	import { messages } from '#lib/messages/en.ts';
 
 	interface Props {
@@ -28,6 +29,8 @@
 {#if open}
 	<button type="button" class="backdrop" tabindex="-1" aria-label={messages.close} onclick={onclose}
 	></button>
+	<!-- The water colour under the backdrop -->
+	<StatusBarTint color="color-mix(in srgb, var(--ink) 45%, var(--water))" layer={20} />
 	<div
 		class="sheet"
 		{@attach focusSheet}

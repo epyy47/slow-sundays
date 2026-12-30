@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useProgress } from '@threlte/extras';
 	import Icon from '#lib/hud/Icon.svelte';
+	import StatusBarTint from '#lib/hud/StatusBarTint.svelte';
 	import { messages } from '#lib/messages/en.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 
@@ -33,6 +34,7 @@
 		<Icon id="cat" size="6rem" />
 		<h1>{messages.title}</h1>
 		<p>{messages.loading}</p>
+		<StatusBarTint color="var(--page)" layer={1} />
 	</div>
 {/if}
 
