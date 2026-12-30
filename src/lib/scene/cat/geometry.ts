@@ -1,105 +1,92 @@
+import type { PetDefinition } from '#lib/content/pets.ts';
 import {
 	BufferAttribute,
-	BufferGeometry,
-	CapsuleGeometry,
+	type BufferGeometry,
+	CatmullRomCurve3,
 	Color,
-	ConeGeometry,
-	Euler,
-	IcosahedronGeometry,
-	Matrix4,
+	Mesh,
 	MeshLambertMaterial,
+	type Object3D,
 	Quaternion,
-	TorusGeometry,
+	Raycaster,
+	SphereGeometry,
+	TubeGeometry,
 	Vector3
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tokens } from '#lib/assets/tokens.ts';
 
 type Triple = [number, number, number];
 
-// --- Colours ---
-const FUR = new Color(tokens.catFur);
-const CREAM = new Color(tokens.catCream);
-const STRIPE = new Color('#cf6d1c');
-const NOSE = new Color('#f27f86');
-const INNER_EAR = new Color('#f9a9a0');
-const EYE = new Color('#4a230e');
+export type Coat = PetDefinition['coat'];
 
-// --- Proportions ---
-export const BODY_RADII: Triple = [0.165, 0.15, 0.215];
-export const HEAD_RADII: Triple = [0.19, 0.162, 0.165];
-export const EYE_Y = 0.012;
-export const TAIL_SPACING = 0.088;
+export const CAT_MODEL_PATHS: Record<Coat, string> = {
+	ginger: '/assets/cat-ginger.glb',
+	tabby: '/assets/cat-tabby.glb'
+};
+export const TAIL_SPACING = 0.1;
+export const TAIL_COUNT = 4;
 
-const EYE_X = 0.086;
-const EYE_Z = 0.147;
-const EYE_TURN = 0.5;
-const TAIL_GIRTHS = [0.068, 0.096, 0.112, 0.1];
-const TAIL_REACH = 0.125;
-const STRIPE_LIFT = 0.025;
-const STRIPE_FIT = 0.93;
-const STRIPE_HALF_WIDTH = 0.03;
+// --- Face ---
+const INK = new Color('#5a2f17');
+const LINER = new Color('#38200f');
+const AMBER = new Color('#e9a02c');
+const GLINT = new Color('#fff6e6');
+const NOSE = new Color('#c9746a');
+const EYE_X = 0.078;
+const EYE_Y = 0.0;
+const EYE_WIDTH = 0.03;
+const EYE_ARCH = 0.021;
+const LINE = 0.0068;
+const EYE_RADII: Triple = [0.0235, 0.0265, 0.007];
+const FACE_LIFT = 0.002;
+const LINER_SIZE = 1.12;
+const IRIS_SIZE = 0.99;
+const GLINT_SIZE = 0.24;
+const PUPIL_SIZE = 0.8;
+
+export type EyeStyle = 'open' | 'happy' | 'sleep';
 
 export interface CatGeometry {
 	body: BufferGeometry;
 	head: BufferGeometry;
-	eyesOpen: BufferGeometry;
-	eyesClosed: BufferGeometry;
+	face: BufferGeometry;
+	eyes: Record<EyeStyle, BufferGeometry>;
 	leg: BufferGeometry;
 	tail: BufferGeometry[];
 	material: MeshLambertMaterial;
-	triangles: number;
 	dispose: () => void;
 }
 
 // --- Helpers ---
-const matrix = new Matrix4();
-const quaternion = new Quaternion();
-const euler = new Euler();
-const NO_TURN: Triple = [0, 0, 0];
-
-function finish(
-	source: BufferGeometry,
-	color: Color,
-	position: Triple,
-	scale: Triple,
-	rotation: Triple
-): BufferGeometry {
-	const geometry = source.getIndex() ? source.toNonIndexed() : source;
-	if (geometry !== source) source.dispose();
+function paint(geometry: BufferGeometry, color: Color): BufferGeometry {
 	const count = geometry.getAttribute('position').count;
 	const colors = new Float32Array(count * 3);
 	for (let index = 0; index < count; index++) color.toArray(colors, index * 3);
 	geometry.setAttribute('color', new BufferAttribute(colors, 3));
-	quaternion.setFromEuler(euler.set(...rotation));
-	matrix.compose(new Vector3(...position), quaternion, new Vector3(...scale));
-	return geometry.applyMatrix4(matrix);
+	return geometry;
 }
 
-function ball(
-	color: Color,
-	position: Triple,
-	radii: Triple,
-	rotation: Triple = NO_TURN,
-	detail = 1
-): BufferGeometry {
-	return finish(new IcosahedronGeometry(1, detail), color, position, radii, rotation);
+// Finds the front of the head, so that the face sits on the facets.
+type FacePoint = (x: number, y: number) => { point: Vector3; normal: Vector3 };
+
+function faceOf(head: BufferGeometry): FacePoint {
+	const mesh = new Mesh(head);
+	const ray = new Raycaster();
+	const inward = new Vector3(0, 0, -1);
+	return (x, y) => {
+		ray.set(new Vector3(x, y, 1), inward);
+		const hit = ray.intersectObject(mesh, false)[0];
+		if (hit?.normal === undefined || hit.normal === null) throw new Error('The cat has no face');
+		return { point: hit.point.addScaledVector(hit.normal, FACE_LIFT), normal: hit.normal };
+	};
 }
 
-function cone(
-	color: Color,
-	position: Triple,
-	size: Triple,
-	rotation: Triple = NO_TURN,
-	sides = 5
-): BufferGeometry {
-	return finish(new ConeGeometry(1, 1, sides, 1, true), color, position, size, rotation);
-}
-
-function arc(color: Color, position: Triple, radius: number, tube: number, turn: number) {
-	const geometry = new TorusGeometry(radius, tube, 4, 5, Math.PI);
-	geometry.rotateZ(Math.PI);
-	return finish(geometry, color, position, [1, 1, 1], [0, turn, 0]);
+function line(points: Vector3[], width = LINE): BufferGeometry {
+	const curve = new CatmullRomCurve3(points);
+	const ends = [points[0], points[points.length - 1]].map((end) =>
+		paint(new SphereGeometry(width, 10, 8).translate(end.x, end.y, end.z), INK)
+	);
+	return merge([paint(new TubeGeometry(curve, 24, width, 8), INK), ...ends]);
 }
 
 function merge(parts: BufferGeometry[]): BufferGeometry {
@@ -108,146 +95,92 @@ function merge(parts: BufferGeometry[]): BufferGeometry {
 	return merged;
 }
 
-function triangleCount(geometry: BufferGeometry): number {
-	return geometry.getAttribute('position').count / 3;
-}
-
-// --- Body ---
-function bodyStripe(z: number): BufferGeometry {
-	const fit = STRIPE_FIT * Math.sqrt(1 - (z / BODY_RADII[2]) ** 2);
-	return ball(
-		STRIPE,
-		[0, STRIPE_LIFT, z],
-		[BODY_RADII[0] * fit, BODY_RADII[1] * fit, STRIPE_HALF_WIDTH]
-	);
-}
-
-function buildBody(): BufferGeometry {
-	return merge([
-		ball(FUR, [0, 0, 0], BODY_RADII),
-		ball(FUR, [-0.095, -0.03, -0.1], [0.098, 0.108, 0.118]),
-		ball(FUR, [0.095, -0.03, -0.1], [0.098, 0.108, 0.118]),
-		ball(CREAM, [0, 0.005, 0.135], [0.165, 0.13, 0.11], [0.3, 0, 0]),
-		cone(CREAM, [-0.115, -0.045, 0.125], [0.075, 0.15, 0.07], [0.25, 0, Math.PI + 0.45]),
-		cone(CREAM, [0.115, -0.045, 0.125], [0.075, 0.15, 0.07], [0.25, 0, Math.PI - 0.45]),
-		cone(CREAM, [-0.045, -0.075, 0.18], [0.075, 0.1, 0.065], [0.5, 0, Math.PI + 0.15]),
-		cone(CREAM, [0.045, -0.075, 0.18], [0.075, 0.1, 0.065], [0.5, 0, Math.PI - 0.15]),
-		ball(CREAM, [0, -0.085, 0.01], [0.105, 0.07, 0.15]),
-		bodyStripe(0.03),
-		bodyStripe(-0.065),
-		bodyStripe(-0.15)
-	]);
-}
-
-// --- Head ---
-function headStripe(x: number): BufferGeometry {
-	const fit = (STRIPE_FIT - 0.005) * Math.sqrt(1 - (x / HEAD_RADII[0]) ** 2);
-	return ball(
-		STRIPE,
-		[x, STRIPE_LIFT, -0.006],
-		[STRIPE_HALF_WIDTH * 0.8, HEAD_RADII[1] * fit, HEAD_RADII[2] * fit]
-	);
-}
-
-function buildEar(side: number): BufferGeometry[] {
-	const lean = -side * 0.4;
-	const x = side * 0.115;
-	return [
-		cone(FUR, [x, 0.155, -0.015], [0.078, 0.14, 0.055], [-0.12, side * 0.3, lean], 5),
-		cone(INNER_EAR, [x - side * 0.003, 0.147, 0.006], [0.05, 0.098, 0.04], [-0.12, 0, lean], 4)
-	];
-}
-
-function buildCheek(side: number): BufferGeometry[] {
-	const out = -side * (Math.PI / 2);
-	return [
-		cone(CREAM, [side * 0.165, -0.06, 0.045], [0.06, 0.08, 0.055], [0, 0, out - side * 0.35]),
-		cone(CREAM, [side * 0.14, -0.115, 0.05], [0.055, 0.075, 0.05], [0, 0, out - side * 0.9]),
-		ball(CREAM, [side * 0.032, -0.066, 0.148], [0.042, 0.034, 0.036])
-	];
-}
-
-function buildHead(): BufferGeometry {
-	return merge([
-		ball(FUR, [0, 0, 0], HEAD_RADII, [0.55, 0, 0]),
-		...buildEar(-1),
-		...buildEar(1),
-		ball(CREAM, [0, -0.078, 0.068], [0.152, 0.078, 0.104]),
-		ball(CREAM, [0, -0.01, 0.126], [0.048, 0.095, 0.05]),
-		ball(CREAM, [0, -0.11, 0.1], [0.05, 0.04, 0.05]),
-		...buildCheek(-1),
-		...buildCheek(1),
-		ball(NOSE, [0, -0.04, 0.18], [0.021, 0.015, 0.013], NO_TURN, 0),
-		arc(EYE, [-0.017, -0.06, 0.181], 0.017, 0.006, -0.3),
-		arc(EYE, [0.017, -0.06, 0.181], 0.017, 0.006, 0.3),
-		headStripe(0),
-		headStripe(-0.058),
-		headStripe(0.058)
-	]);
+function bothSides(build: (side: number) => BufferGeometry[]): BufferGeometry {
+	return merge([...build(-1), ...build(1)]);
 }
 
 // --- Eyes ---
-function buildEyesOpen(): BufferGeometry {
-	return merge(
-		[-1, 1].map((side) =>
-			ball(EYE, [side * EYE_X, 0, EYE_Z], [0.019, 0.023, 0.014], [0, side * EYE_TURN, 0])
-		)
+function archedEye(onFace: FacePoint, side: number, arch: number): BufferGeometry {
+	const points = [-1, -0.55, 0, 0.55, 1].map(
+		(t) => onFace(side * EYE_X + t * EYE_WIDTH, EYE_Y + arch * (1 - t * t)).point
 	);
+	return line(points);
 }
 
-function buildEyesClosed(): BufferGeometry {
-	return merge(
-		[-1, 1].map((side) =>
-			arc(EYE, [side * EYE_X, 0.008, EYE_Z + 0.004], 0.02, 0.0055, side * EYE_TURN)
-		)
-	);
+function openEye(onFace: FacePoint, side: number, coat: Coat): BufferGeometry[] {
+	const { point, normal } = onFace(side * EYE_X, EYE_Y);
+	const facing = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal);
+	const disc = (color: Color, size: number, lift: number, up = 0, across = 0) => {
+		const [width, height, depth] = EYE_RADII;
+		const at = point
+			.clone()
+			.addScaledVector(normal, lift)
+			.add(new Vector3(across, up, 0));
+		const shape = new SphereGeometry(1, 20, 10).scale(width * size, height * size, depth);
+		return paint(shape.applyQuaternion(facing).translate(at.x, at.y, at.z), color);
+	};
+	if (coat === 'ginger') return [disc(INK, 1, 0)];
+	// Amber eyes with a dark rim. The big pupil keeps them close to simple dots, and the amber shows
+	// as a soft curve below it.
+	return [
+		disc(LINER, LINER_SIZE, 0),
+		disc(AMBER, IRIS_SIZE, 0.0025),
+		disc(LINER, PUPIL_SIZE, 0.005, 0.004),
+		disc(GLINT, GLINT_SIZE, 0.0085, 0.013, 0.007)
+	];
 }
 
-// --- Leg ---
-function buildLeg(): BufferGeometry {
-	return merge([
-		finish(new CapsuleGeometry(0.054, 0.06, 2, 6), FUR, [0, -0.05, 0], [1, 1, 1], NO_TURN),
-		ball(CREAM, [0, -0.094, 0.014], [0.064, 0.044, 0.074])
-	]);
-}
-
-// --- Tail ---
-function buildTail(): BufferGeometry[] {
-	return TAIL_GIRTHS.map((girth, index) => {
-		const tip = index === TAIL_GIRTHS.length - 1;
-		return ball(
-			tip ? CREAM : FUR,
-			[0, 0, -TAIL_SPACING * 0.55],
-			[girth, girth, TAIL_REACH * (tip ? 1.1 : 1)],
-			[0, 0, index * 0.6]
+// --- Nose and mouth ---
+function buildFace(onFace: FacePoint, coat: Coat): BufferGeometry {
+	const curl = (side: number) =>
+		line(
+			[
+				[0, -0.034],
+				[side * 0.004, -0.045],
+				[side * 0.016, -0.051],
+				[side * 0.028, -0.043]
+			].map(([x, y]) => onFace(x, y).point),
+			LINE * 0.72
 		);
-	});
+	const parts = [curl(-1), curl(1)];
+	if (coat === 'tabby') {
+		const { point } = onFace(0, -0.028);
+		const nose = new SphereGeometry(1, 14, 8).scale(0.0165, 0.011, 0.009);
+		parts.push(paint(nose.translate(point.x, point.y, point.z), NOSE));
+	}
+	return merge(parts);
 }
 
-export function buildCatGeometry(): CatGeometry {
-	const body = buildBody();
-	const head = buildHead();
-	const eyesOpen = buildEyesOpen();
-	const eyesClosed = buildEyesClosed();
-	const leg = buildLeg();
-	const tail = buildTail();
-	const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-	const all = [body, head, eyesOpen, eyesClosed, leg, ...tail];
-	const triangles =
-		triangleCount(body) +
-		triangleCount(head) +
-		triangleCount(eyesOpen) +
-		triangleCount(leg) * 4 +
-		tail.reduce((sum, segment) => sum + triangleCount(segment), 0);
+// --- Model ---
+function partOf(model: Object3D, name: string): BufferGeometry {
+	const mesh = model.getObjectByName(name) as Mesh | undefined;
+	if (mesh === undefined) throw new Error(`Cat model has no part named ${name}`);
+	mesh.updateWorldMatrix(true, false);
+	return mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+}
+
+export function buildCatGeometry(model: Object3D, coat: Coat): CatGeometry {
+	const body = partOf(model, 'body');
+	const head = partOf(model, 'head');
+	const leg = partOf(model, 'leg');
+	const tail = Array.from({ length: TAIL_COUNT }, (_, index) => partOf(model, `tail-${index}`));
+	const onFace = faceOf(head);
+	const face = buildFace(onFace, coat);
+	const eyes: Record<EyeStyle, BufferGeometry> = {
+		open: bothSides((side) => openEye(onFace, side, coat)),
+		happy: bothSides((side) => [archedEye(onFace, side, EYE_ARCH)]),
+		sleep: bothSides((side) => [archedEye(onFace, side, -EYE_ARCH * 0.7)])
+	};
+	const material = new MeshLambertMaterial({ vertexColors: true });
+	const all = [body, head, face, leg, ...tail, ...Object.values(eyes)];
 	return {
 		body,
 		head,
-		eyesOpen,
-		eyesClosed,
+		face,
+		eyes,
 		leg,
 		tail,
 		material,
-		triangles,
 		dispose() {
 			for (const geometry of all) geometry.dispose();
 			material.dispose();

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { T } from '@threlte/core';
+	import Background from './Background.svelte';
 	import type { ModelId } from '#lib/assets/manifest.ts';
 	import { island } from '#lib/content/island.ts';
 	import { gridBounds } from '#lib/core/grid.ts';
@@ -86,7 +87,7 @@
 	);
 </script>
 
-<T.Color attach="background" args={[palette.water]} />
+<Background color={palette.water} />
 <CameraRig {bounds} />
 <Lights />
 <Island grid={island} />

@@ -36,9 +36,13 @@ const content = {
 			consumable: false
 		}
 	],
+	furniture: [
+		{ id: 'perch', activity: 'climb', kind: 'climb', bond: 4, happiness: 15, cooldownMs: 300 }
+	],
 	pets: [
 		{
 			id: 'cat',
+			coat: 'ginger' as const,
 			homeTile: { column: 2, row: 2 },
 			stroke: { bond: 2, happiness: 10, cooldownMs: 50 },
 			bondLevels: [0, 20, 60],
@@ -503,6 +507,32 @@ describe('clock policy', () => {
 				clock: { gameTime: 24 * HOUR, lastSeen: start + 9000 * HOUR },
 				inventory: { slow: 1 }
 			}
+		});
+	});
+});
+
+describe('use', () => {
+	it('gives bond and happiness, then starts the cooldown', () => {
+		const command = { type: 'use', petId: 'cat', furnitureId: 'perch' } as const;
+		const first = applyCommand(state(), command, 0, content);
+		expect(first.ok).toBe(true);
+		expect(first.state.pets.cat).toEqual({
+			happiness: 15,
+			happinessAt: 0,
+			bond: 4,
+			readyAt: { climb: 300 }
+		});
+		expect(applyCommand(first.state, command, 100, content)).toMatchObject({
+			ok: false,
+			reason: 'on-cooldown'
+		});
+	});
+
+	it('rejects furniture that does not exist', () => {
+		const command = { type: 'use', petId: 'cat', furnitureId: 'moon' } as const;
+		expect(applyCommand(state(), command, 0, content)).toMatchObject({
+			ok: false,
+			reason: 'unknown-furniture'
 		});
 	});
 });

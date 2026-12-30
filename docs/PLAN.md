@@ -1,264 +1,173 @@
-# Slow Sundays: Base Plan
+# Slow Sundays: Cat House Plan
 
-Slow Sundays is a cozy 3D farm game for the browser. The player grows crops, sells the crops for coins, and uses the coins to buy food, treats and toys for pets. The bond with each pet unlocks the rest of the world.
+Slow Sundays is a calm 3D game for the browser about one cat, Sundae, in one cosy room. The player watches Sundae, feeds her, strokes her, plays with her and finds her when she hides. There is no way to lose.
 
-Status: plan approved on 2026-12-20. Stage 0, Stage 1 and Stage 2 are complete. The next stage is Stage 3: Look and feel. The Stage 3 decisions were agreed on 2026-12-28. The style sheet in `docs/style/` was approved on 2026-12-28.
+Status: the owner chose this direction on 2026-12-29 and set the look on 2026-12-30: the style sheet of the farm game, moved indoors. It replaces the farm game. The first version of the living room is in the game (Stage 1).
+
+The farm game is complete up to its Stage 3 at commit `07d2cad`. Its plan is in the git history of this file. The farm code stays in the repo until Stage 4 removes it.
 
 ## 1. Decisions
 
+Decisions 1 to 6 come from the owner. The others are the working plan and can change at the end of a stage.
+
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Platform | Mobile-first web. The game also works on desktop. |
-| 2 | Camera | Fixed-angle top-down view. The player drags to pan, pinches to zoom and taps the world. There is no player character. |
-| 3 | Time | Real-time timers with offline progress. |
-| 4 | Pet needs | Soft decay to a neutral level, never below. One treat brings the pet back. |
-| 5 | Progression | Pet bonds unlock pets, crops, zones and story moments. Coins are the tool and the pets are the goal. |
-| 6 | Pet roster | One starter pet first. Bonds unlock more pets later. |
-| 7 | Starter pet | A cat: a medium-hair Siberian munchkin. |
-| 8 | Backend | Local save in IndexedDB behind a save interface. Convex, accounts and sync come in Stage 7. |
-| 9 | 3D assets | Free stylised asset packs first. Custom art replaces the packs later through the asset pipeline. |
-| 10 | App base | SvelteKit as a static SPA with TypeScript, and Threlte for the 3D scene. |
-| 11 | Architecture | A pure TypeScript simulation core, content as data definitions, and a Threlte view plus Svelte HUD that read state and send commands. |
-| 12 | World | One small island on a tile grid, with fixed zones that unlock. |
-| 13 | Economy | A sell stall with fixed prices first, an order board later. Coins are the only currency. |
-| 14 | Pet play | Feed, give a toy, and stroke by touch. The pet also walks, sits and sleeps by itself. |
-| 15 | Performance | 60 fps on a mid-range phone, automatic quality tiers, hard budgets, and a check on a real phone at the end of each stage. |
-| 16 | Visual style | Soft stylised materials, one sun with one shadow map, a warm ambient light, blob shadows, no heavy post-processing, WebGL 2. |
-| 17 | 2D art | Codex image generation makes the style sheet and the illustrated icons. Hand-written SVG and CSS make the HUD chrome and the glyphs. Each image goes through the asset pipeline. |
-| 18 | HUD | A Svelte DOM overlay above the canvas. Only small markers live in the 3D scene. |
-| 19 | Audio | The audio manager and a small sound set come with Stage 1. Music, ambience and recorded sounds are a later option. |
-| 20 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a manual phone check. |
-| 21 | Deployment | Vercel, with a preview link for each push. Home screen installation comes in Stage 1, because Safari can delete site data after 7 days of Safari use without a visit to the game. The offline cache comes in Stage 6. |
-| 22 | Story | A quiet farm that takes in stray pets. Short moments with little text mark each bond level. |
-| 23 | Orientation | Portrait first. The layout adapts to landscape and desktop. |
-| 24 | Language | English only, with all strings in message files. |
-| 25 | Clock policy | Accept a forward clock, protect against a backward clock, and cap offline progress at approximately 24 hours. |
-| 26 | Tooling | pnpm, no physics engine, and a save version number with migrations. |
+| 1 | Hero | One cat, Sundae. She is based on the owner's cat. |
+| 2 | World | One room in a house. The farm goes completely, with its crops, coins and selling. |
+| 3 | Purpose | A free public showcase first. |
+| 4 | Look | The bright, chunky low-poly look of `docs/style/style-sheet.webp`. Cute, not realistic. |
+| 5 | Mood | Calm. |
+| 6 | Asset creation | Code only. The room is built from simple shapes at run time, and a script makes the cat. The owner reviews the running game. |
+| 7 | Platform | Mobile-first web, portrait first. The game also works on desktop, with more effects on stronger devices. |
+| 8 | App base | SvelteKit as a static SPA with TypeScript, and Threlte with Three.js for the 3D scene. |
+| 9 | Renderer | The Three.js WebGL renderer of the farm game. |
+| 10 | Light | One sun with one shadow map that fits the room. The map is redrawn only when something moves. |
+| 11 | 3D tools | None. All shapes come from TypeScript. |
+| 12 | Cat model | `tools/assets/cat.ts` sculpts Sundae in parts, and `src/lib/scene/cat/` poses and moves them. |
+| 13 | Fur | None. Broad facets with two flat colours. |
+| 14 | Needs | Soft needs that never go below neutral. Food is always available. |
+| 15 | Progression | Bond levels unlock toys, furniture and small story moments. There are no coins. |
+| 16 | Backend | Local save in IndexedDB. No accounts. |
+| 17 | HUD | A Svelte DOM overlay above the canvas, kept as small as possible. |
+| 18 | Physics and paths | No physics engine and no pathfinding package. `core` has a small path search around the furniture and a rolling ball. |
+| 19 | Language | English only, with all strings in message files. |
+| 20 | Clock policy | Accept a forward clock, protect against a backward clock, and cap offline progress at approximately 24 hours. |
+| 21 | Testing | TDD with Vitest for the simulation core. The view gets type checks, lint and a phone check. |
+| 22 | Deployment | Vercel, with a preview link for each push. |
 
-## 2. Game design
+## 2. Sundae
+
+Sundae is a round cartoon cat, based on a real one. `docs/style/README.md` gives the look.
+
+### Looks
+
+- A wide head with pointed cheeks, a cream blaze and small dark eyes.
+- White chest fluff that grows from under the chin, in one shape with the head. No small tufts and no edge under the face.
+- Her own markings: brown fur with broken dark stripes, lines on the forehead and cheeks, a dark tail with rings, amber eyes, and white paws. The plain orange coat stays as a second choice.
+- A big plume tail with a cream tip.
+
+### Habits
+
+| Habit | In the game |
+|---|---|
+| She sploots when she is tired | Low energy makes her lie flat with her back legs out, on the rug or in the sun. It is her signature pose. |
+| She chomps a hand gently after too much petting | Stroking fills a petting limit. Her tail flicks as a warning, then she gives one light chomp and walks away. The bond does not go down. |
+| She likes hide-and-seek | Hide-and-seek is a full activity, not a small extra. She can also start a round herself. |
+| She is crazy about lasers | The laser is the strongest toy. She stalks, wiggles, sprints and skids. Each laser game ends with a real toy that she can catch. |
+
+## 3. Game design
 
 ### Core loop
 
-1. Plant a crop on a plot.
-2. Wait for the timer. The timer continues while the game is closed.
-3. Harvest the crop.
-4. Sell the crop at the stall for coins.
-5. Buy food, treats and toys at the shop.
-6. Give the items to the pet, or stroke the pet.
-7. The bond level goes up and unlocks new content.
+1. Open the game. Sundae is already busy with something.
+2. Watch her, or join in: feed, stroke, play or hide-and-seek.
+3. She reacts, and her mood changes what she does next.
+4. The bond grows and unlocks a toy, a piece of furniture or a small moment.
+5. Leave at any time, with no penalty.
 
-### Story frame
+### How Sundae decides
 
-The player moves to a small old farm. A stray cat appears on the first day and stays. Each new bond level shows a short moment, such as the cat bringing a gift or a new stray arriving at the gate. The farm becomes a home for pets.
+Each object in the room lists what it offers. The cat tower offers climb, scratch and nap. The box offers hide and sit. Sundae repeats these steps:
 
-### Rules that protect the cozy mood
+1. Check the needs: hunger, energy, playfulness and affection.
+2. Score each offer against the needs, her habits and some randomness.
+3. Walk or jump to the best offer.
+4. Play the matching movement, then choose again.
 
-- The game has no fail state. Pets never get sick and never leave.
-- Happiness goes down slowly to a neutral level only.
-- Offline time gives progress and never a penalty.
-- Text is short. Animation and sound carry the story moments.
+New furniture is a new definition in `content`. A new kind of movement needs a new animation, so the first version has approximately 12 movements that all objects share.
 
-### Art direction
+### Hide-and-seek
 
-The look uses round chunky shapes, bright colours and soft light. All characters and art are original. The style sheet from Stage 3 is the reference for each asset.
+- Sundae picks a hiding place: the tunnel, the box, behind the curtain, under the sofa or in the cat house.
+- She leaves clues, such as a tail tip, a rustle or a small meow.
+- The player taps a place to look. A wrong place gives a small, funny reaction.
+- There is no timer and no score.
 
-## 3. Architecture
+### Rules that protect the calm mood
 
-### Layers
+- The game has no fail state. Sundae never gets sick and never leaves.
+- Needs go down slowly, to a neutral level only.
+- After a long absence she greets the player, sleepy and happy.
+- Text is short. Animation and sound carry the moments.
 
-| Folder | Content | Can import from |
+## 4. Architecture
+
+The layers from the farm game stay. The table shows what changes in each one.
+
+| Folder | Content | Change |
 |---|---|---|
-| `src/lib/core/` | The simulation: state, commands, timers, economy, bonds | `content` |
-| `src/lib/content/` | Definitions for crops, items, pets, zones and bond levels as data | Nothing |
-| `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | `core` |
-| `src/lib/session/` | The live game: holds the state, sends commands to `core`, loads and saves, plays sounds | `core`, `content`, `save`, `audio` |
-| `src/lib/scene/` | Threlte components: island, plots, pets, camera, lights | `core`, `content`, `messages`, `session`, `quality`, `assets`, `effects` |
-| `src/lib/hud/` | Svelte components: counters, shop, inventory, settings | `core`, `content`, `messages`, `session`, `quality`, `assets` |
-| `src/lib/quality/` | The quality tier controller and the reduce-motion flag | Nothing |
-| `src/lib/assets/` | The asset manifest and the preloader | `content` |
-| `src/lib/effects/` | The particle recipes, the pool bookkeeping and the feedback map | `core`, `content`, `assets` |
-| `src/lib/audio/` | The audio manager | `content` |
-| `src/lib/messages/` | The English strings | Nothing |
-| `tools/assets/` | The asset pipeline scripts | Not applicable |
-| `static/assets/` | The processed models, textures and sounds | Not applicable |
+| `src/lib/core/` | The simulation: state, commands, needs, decisions, bond | Add needs, decisions and hide-and-seek. Remove plots and coins. |
+| `src/lib/content/` | Definitions as data | Replace crops, plots, stall and shop with furniture, toys, movements and hiding places. |
+| `src/lib/save/` | The save interface, the IndexedDB adapter, the migrations | Add a migration that keeps the bond and drops the farm data. |
+| `src/lib/session/` | The live game | Keep. |
+| `src/lib/scene/` | Threlte components | Replace the island and the farm with the room, the objects and Sundae. |
+| `src/lib/hud/` | Svelte components | Remove the seed bar, the shop and the sell sheet. Keep the pet sheet and the settings. |
+| `src/lib/quality/` | The quality tiers and the reduce-motion flag | Keep. The tiers change the particles only, not the sharpness. |
+| `src/lib/effects/` | The particles | Keep. |
+| `src/lib/audio/`, `src/lib/messages/`, `src/lib/assets/` | Audio, strings, asset manifest | Keep, with new content. |
+| `tools/assets/` | The asset pipeline scripts | Add the cat script. |
 
 ### Rules
 
 - `core` has no Svelte import and no Three.js import.
-- The view never changes state directly. The view sends a command through `session` to `core` and reads the new state.
-- `core` gets the current time as an input. It does not read the device clock itself.
-- New content is a new definition in `content`. A new crop or item needs no change to `core`.
-- The save data has a version number. Each change to the save format adds a migration.
-- Each asset goes through `tools/assets/` before it enters `static/assets/`.
+- The view never changes state directly. It sends a command through `session` to `core` and reads the new state.
+- `core` gets the current time and the random seed as inputs, so that a test can repeat each decision.
+- New content is a new definition in `content`.
+- Each change to the save format adds a migration.
+- Each asset comes from a script or a source file in the repo, and goes through `tools/assets/`.
+- Photos of the real Sundae stay out of the repo.
 
 ### Performance budgets
 
 | Item | Budget |
 |---|---|
-| Frame rate | 60 fps on a mid-range Android phone of approximately 3 years of age |
+| Frame rate | 60 fps on the iPhone 13 Pro, and on a mid-range Android phone before release |
 | Draw calls | 100 or fewer |
 | Triangles on screen | 150k or fewer |
 | Initial download | 5 MB or less |
-| Shadow maps | One |
 
-The quality tiers adjust the pixel ratio, the shadows and the effects automatically.
+The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. The cat is outside these limits: approximately 23,000 triangles for the whole cat, in a file of approximately 150 KB.
 
-## 4. Stages
+## 5. Stages
 
-Each stage ends with a build on the Vercel preview link and a check on a real phone.
+Each stage ends with a check on a real phone. The riskiest questions come first.
 
-### Stage 0: Foundation (complete)
+### Stage 1: The living room (in review)
 
-- Scope: project setup, folder structure, lint, Vitest, Vercel preview deployment, an empty island, and the camera controls.
-- Exit condition: the island shows on a phone, and drag and pinch work at 60 fps.
+- Scope: the room, the new Sundae, and the things she can use: bowl, sofa, cat tower, box, tunnel, yarn and laser.
+- Exit condition: the owner likes the look, and it runs at 60 fps on the iPhone 13 Pro.
 
-### Stage 1: Farm loop (complete)
+### Stage 2: Her habits
 
-- Scope: the simulation core with TDD, 3 crops, plant and harvest, timers, offline progress, the sell stall, coins, the IndexedDB save, home screen installation, the audio manager, and the first sounds.
-- Art: placeholder models.
-- Exit condition: a player can install the game on the home screen, plant, close the game, return, harvest and sell.
-- Result: the exit condition passed on a real phone on 2026-12-25.
+- Scope: the gentle chomp, needs and decisions.
+- Exit condition: the owner can watch her for two minutes and not get bored.
 
-Limits that later stages take over:
+### Stage 3: Hide-and-seek
 
-- Seeds are free, a harvest gives one crop, and a new game starts with 0 coins. Stage 2 sets the economy when the shop arrives.
-- The models are placeholders, and the sounds are synthesised tones defined in `src/lib/content/sounds.ts`. Stage 3 replaces the models. The tones stay until the audio option under Later options.
-- The sound setting is in `localStorage`, not in the save. No settings screen exists.
-- A device clock set forward 24 hours and then back gives free progress. Stage 7 solves this with server time.
-- The installed game needs a network. Stage 6 adds the offline cache.
+- Scope: the hiding places, the clues, the wrong guesses and the found reaction.
+- Exit condition: it is still fun on the tenth round.
 
-### Stage 2: Pet loop (complete)
+### Stage 4: The whole game
 
-- Scope: the starter cat, the feed, toy and stroke interactions, the shop, soft decay, and bond levels.
-- Art: placeholder models.
-- Exit condition: coins from the farm buy items that increase the bond.
-- Result: the exit condition passed on a real phone on 2026-12-27.
+- Scope: bond unlocks and moments, day and night, new sounds, and the removal of the farm code.
+- Exit condition: a new player gets to the second bond level with no help.
 
-Limits that later stages take over:
+### Stage 5: Release
 
-- Seeds stay free, a harvest gives one crop, and a new game starts with 0 coins. The shop prices set the pace. The prices, bond values and cooldowns in `src/lib/content/items.ts` and `src/lib/content/pets.ts` are first values for tuning.
-- The stroke is a tap on the cat, not a rub gesture. Stage 3 reviews the gesture with the final model.
-- The cat and the shop are placeholder models, and the new sounds are synthesised tones. Stage 3 replaces the models. The tones stay until the audio option under Later options.
-- The walk, sit and sleep behaviour of the cat is in the view only and is not saved. The cat starts at its home tile on each load.
-- The bond level is display only. Stage 4 adds the unlocks.
-
-### Stage 3: Look and feel (complete)
-
-- Scope: the style sheet, the asset pipeline, the shared material set, the final models from asset packs, the HUD art, effects, and quality tiers.
-- Exit condition: the game holds the performance budgets with final art on a mid-range phone.
-- Result: the owner closed the stage on 2026-12-29 with no exit proof run on a phone. The exit proof below is not recorded as passed. The only tour reading is from a desktop browser, at the end of this section.
-
-Slices, one PR each, in this order. Each slice ends with a phone check. The owner approves the cat and the crops in the game scene before slice 3b closes, because the style sheet shows more detail than the 3D models have.
-
-| Slice | Content |
-|---|---|
-| 3a | The style sheet, the asset pipeline, the quality tiers, and the debug overlay |
-| 3b | The models and the shared material set |
-| 3c | The HUD art and the effects |
-| 3d | Dropped by the owner on 2026-12-29. The music, the ambience and the recorded sounds move to Later options. |
-
-Decisions:
-
-| # | Topic | Decision |
-|---|---|---|
-| 1 | Style lead | The packs lead. The style sheet matches the shapes of the pack models. |
-| 2 | Style sheet | The base pack models go into the scene first. Codex then makes 3 candidates with different palettes and moods. The owner picks one, with one revision round. The sheet is saved in `docs/style/` and the palette becomes tokens. No art work for 3b or 3c starts before the approval. |
-| 3 | Base packs | KayKit and Tiny Treats (CC0) for the buildings, the nature and the island dressing. |
-| 4 | Crop models | Quaternius Ultimate Crops (CC0), converted to glTF, recoloured to the atlas, with smooth normals. The pack has no radish, so the radish uses the beet model with a pink colour. |
-| 5 | Cat | A procedural cat made in code from round shapes: short legs, a fluffy tail and ruff, ear tufts. The code-driven walk, sit and sleep stay and improve, with a blink, a tail sway and a purr squash. |
-| 6 | Stroke | A tap still strokes, with no change to `core`. A rub that starts on the cat stops the camera pan and gives a lean, a purr and hearts as view feedback only. |
-| 7 | Island | The dressing is a data list in `content` and goes around the rim. The centre stays clear for the Stage 4 zones. The checkerboard becomes a subtle two-tone. The island gets a path, a gate, and animated water with a foam ring. The dressing is instanced. |
-| 8 | Materials | One shared Lambert material on the gradient atlas, plus named extras for the water, the cat fur, the ground and the markers. Tone mapping stays off. |
-| 9 | Shadows | Static objects cast into the one shadow map, which updates only on a change. The cat and the crops get blob shadows. The low tier has no shadow map and uses blob shadows only. |
-| 10 | Model pipeline | A Node script with glTF Transform: dedup, prune, weld, merge to the shared material, WebP textures, and Meshopt compression. The script reports size and triangles and fails over budget. |
-| 11 | Quality tiers | Three tiers: low, medium and high. The tiers set the pixel ratio, the shadow map and the effects density. The game picks the tier from measured frame time, steps down when the time stays over budget, and steps up only after a long stable period. There is no manual override. |
-| 12 | HUD | All colours, radii and shadows move to one set of CSS tokens from the style sheet. One self-hosted subset display font is for headings and numbers. Codex icons replace the dots for the crops, the shop items, the cat and the coin. SVG glyphs are for mute and close. The layout and the component structure stay. |
-| 13 | Effects | Feedback on each action: plant, harvest, sell, feed, toy, stroke, and a ripe crop. Ambient life: water shimmer, sway, and a few petals or butterflies. All particles come from one pooled instanced system. Ambient motion is full on high, reduced on medium and off on low. |
-| 14 | Reduce motion | The game obeys the system setting. Ambient motion goes off, particles become a short fade, HUD transitions become quick fades, and the camera does not ease. There is no toggle in the game. |
-| 15 | Audio source | Deferred with slice 3d. Curated CC0 libraries for the effects, the ambience loops and 1 or 2 music loops. The owner picks from a shortlist with licence links. The output is Opus with an AAC fallback, with normalised loudness. |
-| 16 | Audio controls | Deferred with slice 3d. The mute button opens a popover with two toggles: Music, and Sounds. The setting stays in `localStorage`. The audio starts after the first tap, pauses when the tab is hidden, and loads outside the initial download. |
-| 17 | Loading | A DOM splash covers the canvas until all visual assets load and the first frame renders. Then the splash fades out. |
-| 18 | Asset storage | The repo holds only the source files in use, in `tools/assets/source/`, with a manifest of pack, URL, licence and output path, the processed outputs, and a CREDITS file. `.gitattributes` marks the model and audio files as binary. There is no Git LFS. |
-| 19 | Layers | `quality` and `assets` are new layers. The model, icon and sound file names for each id are data in `content`. The tokens are one CSS file, and `palette.ts` comes from the same source. |
-| 20 | Dependencies | `@gltf-transform` as a dev dependency, and one font file. The Meshopt decoder comes with three. |
-| 21 | Testing | TDD for the tier controller, the audio settings store, the particle pool bookkeeping and the manifest checks. A test confirms that each content id has a model or an icon. The sound check is deferred with slice 3d. The scene and the HUD get type checks, lint and the phone check. `core` and the save format do not change, so there is no migration. |
-| 22 | Test devices | iPhone 13 Pro and iPhone 13 Pro Max. |
-
-Exit proof. The stage passes when all three items hold:
-
-1. The debug overlay shows 100 draw calls or fewer, 150k triangles or fewer, an initial download of 5 MB or less, and one shadow map.
-2. The iPhone 13 Pro holds 60 fps at the medium tier through a scripted tour (pan, zoom, harvest, sell, feed) while the overlay draws the scene 4 times in each frame, and the CPU work in each frame stays at 4 ms or less. The overlay reports the highest multiplier that still holds 60 fps.
-3. The tier controller steps down under artificial load.
-
-The 4 times multiplier is an estimate of the difference between the test phone and a mid-range Android phone. A check on a real mid-range Android phone is still open.
-
-The tour runs with `?tour&tier=medium&load=4`. It uses a practice farm in memory, with a ripe crop on each plot, so it does not read or change the save. The overlay then shows whether the frame rate held, the share of late frames, and the mean and the peak CPU work for each frame. For item 3, `?load=64` with no tier flag gives the artificial load, and the overlay shows the tier step down.
-
-Carried over from slice 3b, parked by the owner on 2026-12-29: the cat rework and its approval in the game scene, the rub-to-stroke gesture, and the 3b phone check. The interim procedural cat stays.
-
-Checks at the start of slice 3a:
-
-- Confirm the look of the KayKit and Tiny Treats models in the scene.
-- Confirm that Ultimate Crops has a radish, a carrot and a pumpkin, and that the conversion works with no Blender.
-- Confirm how Safari on the test phones paces and times frames, before the overlay is built.
-
-Slice 3a phone check, 2026-12-28, on the Stage 2 scene (the new models are not in the scene yet):
-
-| Reading | Value |
-| --- | --- |
-| Frame rate | 60 fps at a 60 Hz display rate, in Safari |
-| CPU work in each frame | 1.2 ms |
-| Draw calls and triangles | 38 and 7,204 |
-| Shadow maps | 1 at 1024 on the medium tier, none on the low tier |
-| Highest multiplier held | 47 times, with the phone at rest and no tour |
-| Initial download | 0.3 MB in Chrome. Safari showed no figure. |
-| GPU time | Not available in Safari on iOS |
-
-These readings are a baseline. The exit proof is repeated at the end of the stage, on the finished scene and with the tour.
-
-Tour reading, 2026-12-29, in a desktop browser on the dev server with `?tour&tier=medium&load=4`. This is not the phone proof.
-
-| Reading | Value |
-| --- | --- |
-| Tour | Held, with 0.1% of frames late |
-| Frame rate | 120 fps at a 120 Hz display rate |
-| CPU work in each frame | 2.4 ms mean and 116.1 ms peak, at 4 passes |
-| Draw calls and triangles | 34 and 28,091 in each pass |
-| Shadow maps | 1 at 1024 on the medium tier |
-
-### Stage 4: Progression (next)
-
-- Scope: bond unlocks for zones and crops, a second pet, the story moments, and the first-day tutorial.
-- Exit condition: a new player gets to the second pet with no help.
-
-### Stage 5: Depth
-
-- Scope: the order board, more crops and items, and save export and import.
-- Exit condition: the order board gives a reason for each session.
-
-### Stage 6: Offline play
-
-- Scope: the offline cache.
-- Exit condition: the installed game starts with no network.
-
-### Stage 7: Cloud
-
-- Scope: Convex, accounts, the Convex save adapter, and server time.
-- Exit condition: one save works on two devices.
+- Scope: the offline cache, a check on a mid-range Android phone, and a trailer.
+- Exit condition: the game holds all performance budgets.
 
 ### Later options
 
-- Decoration edit mode
-- Crafting chain
-- Mini-games with pets
-- Custom 3D art
-- Music, ambience and recorded sounds, with separate Music and Sounds toggles (Stage 3 decisions 15 and 16)
-- More languages
-- Visits to the farms of friends
+- More rooms, or a second cat
+- Decoration mode
+- Music
+- Accounts and sync
 
-## 5. Checks before Stage 0
+## 6. Risks
 
-- Read the current Threlte and SvelteKit documentation before the setup commands.
-- Confirm that the Codex image skill is available.
-- Confirm the Safari rule for storage of site data.
-- Create a GitHub remote and connect it to Vercel.
+| Risk | Answer |
+|---|---|
+| Sundae moves stiffly. Movement is the weakest part of code-made models. | Review her in short rounds, in the running game. |
+| Phone speed is unproven. | Stage 1 has a phone check as its exit condition. |
+| The scope grows without end. | One room for the first version. |

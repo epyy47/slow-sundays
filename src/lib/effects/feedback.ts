@@ -16,6 +16,8 @@ export function effectFor(command: Command, items: readonly ItemDefinition[]): E
 			if (item === undefined) return null;
 			return item.kind === 'toy' ? 'toy' : 'feed';
 		}
+		case 'use':
+			return command.furnitureId === 'bowl' ? 'feed' : 'toy';
 		default:
 			return null;
 	}

@@ -1,4 +1,6 @@
-export type Mode = 'walk' | 'sit' | 'sleep';
+export type Mode = 'walk' | 'sit' | 'sleep' | 'sploot';
+// One share per mode, in the order of MODES.
+export type Weights = number[];
 export type Triple = [number, number, number];
 
 export interface Joint {
@@ -17,7 +19,7 @@ export interface Pose {
 	shadow: Triple;
 }
 
-export const MODES: Mode[] = ['walk', 'sit', 'sleep'];
+export const MODES: Mode[] = ['walk', 'sit', 'sleep', 'sploot'];
 
 // --- Timing ---
 export const BLEND_SECONDS = 0.3;
@@ -64,7 +66,7 @@ function pair(position: Triple, rotation: Triple = [0, 0, 0], size = 1): Joint[]
 export const POSES: Record<Mode, Pose> = {
 	walk: {
 		body: joint([0, 0.215, -0.03], [-0.06, 0, 0]),
-		head: joint([0, 0.385, 0.175], [-0.2, 0, 0]),
+		head: joint([0, 0.4, 0.17], [-0.3, 0, 0]),
 		legs: [...pair([0.085, 0.135, 0.1]), ...pair([0.095, 0.135, -0.15])],
 		tailBase: [0, 0.27, -0.19],
 		tail: [
@@ -78,7 +80,7 @@ export const POSES: Record<Mode, Pose> = {
 	},
 	sit: {
 		body: joint([0, 0.2, -0.05], [-1.02, 0, 0], [1.04, 1, 0.98]),
-		head: joint([0, 0.475, 0.055], [-0.22, 0, 0]),
+		head: joint([0, 0.48, 0.07], [-0.34, 0, 0]),
 		legs: [
 			...pair([0.07, 0.14, 0.105], [0.08, 0, 0]),
 			...pair([0.11, 0.05, -0.05], [FLAT, 0.2, 0], 0.85)
@@ -95,21 +97,39 @@ export const POSES: Record<Mode, Pose> = {
 	},
 	sleep: {
 		body: joint([0, 0.14, -0.03], [0, 0, 0], [1.1, 0.95, 0.82]),
-		head: joint([-0.07, 0.155, 0.14], [-0.1, 0.35, 0.15]),
+		head: joint([-0.05, 0.17, 0.13], [-0.12, 0.1, 0.14]),
 		legs: [
-			joint([-0.13, 0.045, 0.2], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
-			joint([-0.01, 0.045, 0.21], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
+			joint([-0.1, 0.045, 0.24], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
+			joint([0.03, 0.045, 0.24], [FLAT, 0, 0], [0.9, 0.9, 0.9]),
 			...pair([0.1, 0.05, -0.1], [FLAT, 0, 0], 0.8)
 		],
-		tailBase: [0.1, 0.1, -0.12],
+		tailBase: [0.13, 0.11, -0.13],
 		tail: [
-			[0, -1.85, 0],
-			[0, -0.75, 0],
+			[0, -2.1, 0],
 			[0, -0.6, 0],
-			[0, -0.8, 0]
+			[0, -0.45, 0],
+			[0, -0.55, 0]
 		],
 		eyes: 0,
 		shadow: [0.4, 1, 0.4]
+	},
+	// Flat on her belly, with all four paws out.
+	sploot: {
+		body: joint([0, 0.115, -0.02], [0, 0, 0], [1.12, 0.74, 1.12]),
+		head: joint([0, 0.23, 0.2], [-0.2, -0.55, 0]),
+		legs: [
+			...pair([0.1, 0.05, 0.26], [FLAT, 0.15, 0], 0.9),
+			...pair([0.13, 0.055, -0.27], [-FLAT, -0.35, 0], 0.95)
+		],
+		tailBase: [0, 0.12, -0.21],
+		tail: [
+			[0.1, 0.3, 0],
+			[-0.05, 0.25, 0],
+			[0, 0.2, 0],
+			[0, 0.1, 0]
+		],
+		eyes: 1,
+		shadow: [0.4, 1, 0.45]
 	}
 };
 
@@ -119,7 +139,7 @@ export function ease(t: number): number {
 	return clamped * clamped * (3 - 2 * clamped);
 }
 
-export function stepWeights(weights: Triple, mode: Mode, delta: number): boolean {
+export function stepWeights(weights: Weights, mode: Mode, delta: number): boolean {
 	const step = delta / BLEND_SECONDS;
 	let changed = false;
 	for (let index = 0; index < MODES.length; index++) {
@@ -133,7 +153,7 @@ export function stepWeights(weights: Triple, mode: Mode, delta: number): boolean
 	return changed;
 }
 
-function mixTriple(out: Triple, pick: (pose: Pose) => Triple, shares: Triple): void {
+function mixTriple(out: Triple, pick: (pose: Pose) => Triple, shares: Weights): void {
 	for (let axis = 0; axis < 3; axis++) {
 		let value = 0;
 		for (let index = 0; index < MODES.length; index++) {
@@ -143,7 +163,7 @@ function mixTriple(out: Triple, pick: (pose: Pose) => Triple, shares: Triple): v
 	}
 }
 
-function mixJoint(out: Joint, pick: (pose: Pose) => Joint, shares: Triple): void {
+function mixJoint(out: Joint, pick: (pose: Pose) => Joint, shares: Weights): void {
 	mixTriple(out.position, (pose) => pick(pose).position, shares);
 	mixTriple(out.rotation, (pose) => pick(pose).rotation, shares);
 	mixTriple(out.scale, (pose) => pick(pose).scale, shares);
@@ -153,10 +173,10 @@ export function createPose(): Pose {
 	return structuredClone(POSES.sit);
 }
 
-export function mixPoses(out: Pose, weights: Triple): void {
-	const eased: Triple = [ease(weights[0]), ease(weights[1]), ease(weights[2])];
-	const total = eased[0] + eased[1] + eased[2] || 1;
-	const shares: Triple = [eased[0] / total, eased[1] / total, eased[2] / total];
+export function mixPoses(out: Pose, weights: Weights): void {
+	const eased = weights.map(ease);
+	const total = eased.reduce((sum, weight) => sum + weight, 0) || 1;
+	const shares = eased.map((weight) => weight / total);
 	mixJoint(out.body, (pose) => pose.body, shares);
 	mixJoint(out.head, (pose) => pose.head, shares);
 	for (let index = 0; index < out.legs.length; index++) {
@@ -191,6 +211,88 @@ export function applyWalk(pose: Pose, phase: number, weight: number): void {
 	pose.tailBase[1] += bob * BODY_BOB * weight;
 	pose.tail[0][1] += Math.sin(phase) * TAIL_WAG * weight;
 	pose.tail[2][1] += Math.sin(phase - 0.8) * TAIL_WAG * weight;
+}
+
+// --- Tuck: the tail stays in line with the body, and upright when she sits ---
+const TUCKED: Record<Mode, { base: Triple; tail: Triple[] }> = {
+	walk: {
+		base: [0, 0.25, -0.2],
+		tail: [
+			[0.1, 0, 0],
+			[0.05, 0, 0],
+			[0.05, 0, 0],
+			[0.1, 0, 0]
+		]
+	},
+	sit: {
+		base: [0, 0.14, -0.14],
+		tail: [
+			[1.2, 0, 0],
+			[0.3, 0, 0],
+			[0.1, 0, 0],
+			[-0.2, 0, 0]
+		]
+	},
+	sploot: {
+		base: [0, 0.12, -0.21],
+		tail: [
+			[0, 0, 0],
+			[0, 0, 0],
+			[0, 0, 0],
+			[0, 0, 0]
+		]
+	},
+	sleep: {
+		base: [0, 0.16, -0.17],
+		tail: [
+			[0.05, 0, 0],
+			[0, 0, 0],
+			[0, 0, 0],
+			[0, 0, 0]
+		]
+	}
+};
+
+export function applyTuck(pose: Pose, mode: Mode, weight: number): void {
+	if (weight <= 0) return;
+	const { base, tail } = TUCKED[mode];
+	for (let axis = 0; axis < 3; axis++) {
+		pose.tailBase[axis] += (base[axis] - pose.tailBase[axis]) * weight;
+		for (let index = 0; index < tail.length; index++) {
+			pose.tail[index][axis] += (tail[index][axis] - pose.tail[index][axis]) * weight;
+		}
+	}
+}
+
+// --- Leap ---
+export function applyLeap(pose: Pose, progress: number): void {
+	const pitch = Math.cos(progress * Math.PI) * 0.4;
+	pose.body.rotation[0] -= pitch;
+	pose.head.position[1] += pitch * 0.12;
+	for (let index = 0; index < pose.legs.length; index++) {
+		pose.legs[index].rotation[0] += index < 2 ? -0.9 : 0.9;
+	}
+}
+
+// --- Crouch before a jump and after a landing ---
+export function applyCrouch(pose: Pose, amount: number): void {
+	pose.body.position[1] -= 0.055 * amount;
+	pose.body.scale[1] *= 1 - 0.1 * amount;
+	pose.head.position[1] -= 0.085 * amount;
+	pose.tailBase[1] -= 0.05 * amount;
+	for (let index = 0; index < pose.legs.length; index++) {
+		pose.legs[index].rotation[0] += (index < 2 ? -0.35 : 0.35) * amount;
+		pose.legs[index].position[1] -= 0.02 * amount;
+	}
+}
+
+// --- Eating ---
+export function applyEating(pose: Pose, time: number, weight: number): void {
+	const nibble = Math.sin(time * 9) * 0.012;
+	pose.head.position[1] -= (0.17 + nibble) * weight;
+	pose.head.position[2] += 0.07 * weight;
+	pose.head.rotation[0] += 0.95 * weight;
+	pose.body.rotation[0] += 0.16 * weight;
 }
 
 // --- Idle ---

@@ -1,6 +1,7 @@
 import type { CropDefinition } from '#lib/content/crops.ts';
 import type { ItemDefinition } from '#lib/content/items.ts';
 import type { PetDefinition } from '#lib/content/pets.ts';
+import type { FurnitureDefinition } from '#lib/content/room.ts';
 import { advanceClock } from './clock.ts';
 import { cooldownRemaining, MAX_HAPPINESS, petStatus } from './pets.ts';
 import { plotStatus } from './plots.ts';
@@ -10,6 +11,7 @@ export interface Content {
 	crops: CropDefinition[];
 	items: ItemDefinition[];
 	pets: PetDefinition[];
+	furniture: FurnitureDefinition[];
 }
 
 export type Command =
@@ -18,7 +20,8 @@ export type Command =
 	| { type: 'sell'; cropId: string; quantity: number }
 	| { type: 'buy'; itemId: string; quantity: number }
 	| { type: 'give'; petId: string; itemId: string }
-	| { type: 'stroke'; petId: string };
+	| { type: 'stroke'; petId: string }
+	| { type: 'use'; petId: string; furnitureId: string };
 
 export type RejectReason =
 	| 'unknown-plot'
@@ -32,6 +35,7 @@ export type RejectReason =
 	| 'already-owned'
 	| 'not-enough-coins'
 	| 'unknown-pet'
+	| 'unknown-furniture'
 	| 'on-cooldown';
 
 export type CommandResult =
@@ -163,6 +167,19 @@ function stroke(state: GameState, petId: string, content: Content): CommandResul
 	return interact(state, definition, { kind: 'stroke', ...definition.stroke });
 }
 
+function use(
+	state: GameState,
+	petId: string,
+	furnitureId: string,
+	content: Content
+): CommandResult {
+	const definition = findPet(state, content, petId);
+	if (!definition) return reject(state, 'unknown-pet');
+	const piece = content.furniture.find((entry) => entry.id === furnitureId);
+	if (!piece) return reject(state, 'unknown-furniture');
+	return interact(state, definition, piece);
+}
+
 export function applyCommand(
 	state: GameState,
 	command: Command,
@@ -183,5 +200,7 @@ export function applyCommand(
 			return give(current, command.petId, command.itemId, content);
 		case 'stroke':
 			return stroke(current, command.petId, content);
+		case 'use':
+			return use(current, command.petId, command.furnitureId, content);
 	}
 }

@@ -1,10 +1,20 @@
-# Style sheet
+# Style
+
+## Cat house
+
+The living room uses the look of the style sheet below: bright colours, chunky shapes, a room on a slab and a plain teal background.
+
+- Room: `src/lib/scene/room/furniture.ts` holds the shapes and the colours.
+- Sundae: broad flat facets with soft edges, in her own brown tabby markings with a white chest and paws. Simple chest fluff, round amber eyes, and a small mouth. This replaces the striped cat of the style sheet.
+- Light: one warm sun from the front left, so that the shadows fall where the player sees them. Each shadow has a clear edge.
+
+## Farm (previous game)
 
 ![The Slow Sundays style sheet](style-sheet.webp)
 
 The style sheet is the reference for each Stage 3 asset. It was approved on 2026-12-28. Codex generated the image from a screenshot of the pack models in the scene.
 
-## Palette
+### Palette
 
 The source of the colours is `tools/assets/tokens.json`. The command `pnpm assets` writes `src/lib/assets/tokens.css` and `src/lib/assets/tokens.ts` from it.
 
@@ -33,14 +43,14 @@ The source of the colours is `tools/assets/tokens.json`. The command `pnpm asset
 
 The image is the reference for the mood. The token values are samples from the image, and the scene check can adjust them.
 
-## Rules
+### Rules
 
 - Light: one warm sun and a warm ambient light. Shadows are soft and short.
 - 3D shapes: the pack models set the shapes. The style sheet does not add detail to them.
 - Icons: a soft-shaded illustration with a thick dark-brown outline and one highlight. Each icon set comes from one Codex batch with this image as the reference.
 - HUD: cream panels with large radii, amber pill buttons with a darker lower edge, and brown text in a rounded display font.
 
-## Differences from the game
+### Differences from the game
 
 - The game island is a square of 12 by 12 tiles. The octagon in the image is not a target.
 - The game cat is procedural, from round shapes. The image shows the colours, the proportions and the three poses, not the level of detail.
