@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { crops } from '#lib/content/crops.ts';
 import { items } from '#lib/content/items.ts';
 import { pets } from '#lib/content/pets.ts';
+import { furniture } from '#lib/content/room.ts';
 import { plots } from '#lib/content/plots.ts';
 import { applyCommand, type Command } from '#lib/core/commands.ts';
 import { plotStatus } from '#lib/core/plots.ts';
@@ -9,7 +10,7 @@ import { TOUR_PLOTS } from '#lib/quality/tour.ts';
 import { createSandboxState } from './sandbox.ts';
 
 const NOW = 1_000_000;
-const content = { crops, items, pets };
+const content = { crops, furniture, items, pets };
 
 describe('createSandboxState', () => {
 	it('has a plot for each tour step', () => {

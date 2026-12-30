@@ -64,7 +64,7 @@ function pair(position: Triple, rotation: Triple = [0, 0, 0], size = 1): Joint[]
 export const POSES: Record<Mode, Pose> = {
 	walk: {
 		body: joint([0, 0.215, -0.03], [-0.06, 0, 0]),
-		head: joint([0, 0.385, 0.175], [-0.2, 0, 0]),
+		head: joint([0, 0.4, 0.17], [-0.36, 0, 0]),
 		legs: [...pair([0.085, 0.135, 0.1]), ...pair([0.095, 0.135, -0.15])],
 		tailBase: [0, 0.27, -0.19],
 		tail: [
@@ -78,7 +78,7 @@ export const POSES: Record<Mode, Pose> = {
 	},
 	sit: {
 		body: joint([0, 0.2, -0.05], [-1.02, 0, 0], [1.04, 1, 0.98]),
-		head: joint([0, 0.475, 0.055], [-0.22, 0, 0]),
+		head: joint([0, 0.48, 0.07], [-0.38, 0, 0]),
 		legs: [
 			...pair([0.07, 0.14, 0.105], [0.08, 0, 0]),
 			...pair([0.11, 0.05, -0.05], [FLAT, 0.2, 0], 0.85)
@@ -191,6 +191,25 @@ export function applyWalk(pose: Pose, phase: number, weight: number): void {
 	pose.tailBase[1] += bob * BODY_BOB * weight;
 	pose.tail[0][1] += Math.sin(phase) * TAIL_WAG * weight;
 	pose.tail[2][1] += Math.sin(phase - 0.8) * TAIL_WAG * weight;
+}
+
+// --- Leap ---
+export function applyLeap(pose: Pose, progress: number): void {
+	const pitch = (0.5 - progress) * 0.9;
+	pose.body.rotation[0] -= pitch;
+	pose.head.position[1] += pitch * 0.12;
+	for (let index = 0; index < pose.legs.length; index++) {
+		pose.legs[index].rotation[0] += index < 2 ? -0.9 : 0.9;
+	}
+}
+
+// --- Eating ---
+export function applyEating(pose: Pose, time: number, weight: number): void {
+	const nibble = Math.sin(time * 9) * 0.012;
+	pose.head.position[1] -= (0.17 + nibble) * weight;
+	pose.head.position[2] += 0.07 * weight;
+	pose.head.rotation[0] += 0.95 * weight;
+	pose.body.rotation[0] += 0.16 * weight;
 }
 
 // --- Idle ---

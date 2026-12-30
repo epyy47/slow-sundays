@@ -11,7 +11,7 @@ const itemNames: Record<string, string> = {
 };
 
 const petNames: Record<string, string> = {
-	cat: 'Cat'
+	cat: 'Sundae'
 };
 
 function duration(ms: number): string {
@@ -26,7 +26,7 @@ function duration(ms: number): string {
 
 export const messages = {
 	title: 'Slow Sundays',
-	description: 'A cozy farm game about crops, coins and pets.',
+	description: 'A cozy little home for one very fluffy cat.',
 	debug: {
 		fps: (fps: number, hz: number | null) => `${fps} fps / ${hz ?? '?'} Hz`,
 		cpu: (ms: number | null, passes: number) => {
@@ -85,11 +85,11 @@ export const messages = {
 		give: (name: string) => `Give ${name}`,
 		stock: (name: string, quantity: number) => `${name} × ${quantity}`,
 		wait: (ms: number) => `Ready in ${duration(ms)}`,
-		empty: 'Nothing to give yet. Visit the pet shop.'
+		empty: 'Tap the bowl, yarn, sofa, tower, box or tunnel, or tap the floor for the laser.'
 	},
 	update: {
 		title: 'Update needed',
-		body: 'This farm was saved by a newer version of the game. Reload to get the update.',
+		body: 'This game was saved by a newer version of the game. Reload to get the update.',
 		reload: 'Reload'
 	},
 	saveWarning: 'Progress cannot be saved in this browser window.',

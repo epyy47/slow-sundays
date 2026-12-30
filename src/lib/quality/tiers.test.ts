@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { TIERS, lowerTier, higherTier, tierSettings } from './tiers.ts';
 
 describe('tierSettings', () => {
-	it('caps the pixel ratio per tier', () => {
-		expect(TIERS.map((tier) => tierSettings[tier].maxPixelRatio)).toEqual([1, 1.5, 2]);
-	});
-
-	it('has no shadow map on low and one on the other tiers', () => {
-		expect(TIERS.map((tier) => tierSettings[tier].shadowMapSize)).toEqual([0, 1024, 2048]);
+	it('keeps every tier equally sharp', () => {
+		for (const tier of TIERS) {
+			expect(tierSettings[tier]).toMatchObject({ maxPixelRatio: 3, shadowMapSize: 4096 });
+		}
 	});
 
 	it('sets the ambient effects density per tier', () => {

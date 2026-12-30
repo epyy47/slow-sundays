@@ -1,23 +1,24 @@
 <script lang="ts">
 	import { Canvas, T } from '@threlte/core';
 	import { NoToneMapping, PCFShadowMap } from 'three';
-	import { island } from '#lib/content/island.ts';
+	import { room } from '#lib/content/room.ts';
 	import { gridBounds } from '#lib/core/grid.ts';
 	import { quality } from '#lib/quality/quality.svelte.ts';
 	import { session } from '#lib/session/session.svelte.ts';
-	import Atlas from './Atlas.svelte';
 	import CameraRig from './CameraRig.svelte';
-	import Dressing from './Dressing.svelte';
-	import Farm from './Farm.svelte';
-	import Island from './Island.svelte';
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
 	import Particles from './Particles.svelte';
 	import Quality from './Quality.svelte';
+	import LivingRoom from './room/LivingRoom.svelte';
 
-	let { onstall, onshop }: { onstall: () => void; onshop: () => void } = $props();
+	const SHADOW_REACH = 7;
+	// From the open side of the room and a little to the left, so that shadows fall where they show.
+	const SUN: [number, number, number] = [2.5, 13, 11];
+	const FIRST_VIEW = { width: 12.4, height: 11.6 };
+	const FOCUS_Y = 0.9;
 
-	const bounds = gridBounds(island);
+	const bounds = gridBounds(room);
 </script>
 
 <Canvas
@@ -27,14 +28,11 @@
 	toneMapping={NoToneMapping}
 >
 	<Quality />
-	<Atlas />
 	<T.Color attach="background" args={[palette.water]} />
-	<CameraRig {bounds} />
-	<Lights staticShadows />
-	<Island grid={island} />
-	<Dressing />
-	<Particles {bounds} />
+	<CameraRig {bounds} fit={FIRST_VIEW} focusY={FOCUS_Y} />
+	<Lights reach={SHADOW_REACH} sunAt={SUN} bounce={palette.plaster} />
+	<Particles />
 	{#if session.status === 'playing' && session.state !== null}
-		<Farm {onstall} {onshop} />
+		<LivingRoom />
 	{/if}
 </Canvas>

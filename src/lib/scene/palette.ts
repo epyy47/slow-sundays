@@ -11,6 +11,8 @@ export const palette = {
 	path: '#ecd9b0',
 	sun: '#fff1d6',
 	sky: tokens.page,
+	waterShade: '#27a79c',
+	plaster: '#ffe3bd',
 	ground: '#b9d99a',
 	tilled: tokens.tilled,
 	sprout: '#6fbf4a',

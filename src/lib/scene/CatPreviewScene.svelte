@@ -30,12 +30,12 @@
 	const bounds = gridBounds(island);
 	const middle = tileToWorld(island, CENTRE);
 
-	const cats: { mode: Mode; column: number; row: number; heading: number }[] = (
+	const cats: { mode: Mode; x: number; z: number; heading: number }[] = (
 		['walk', 'sit', 'sleep'] as const
 	).map((mode, index) => ({
 		mode,
-		column: CENTRE.column + (index - 1) * SPACING,
-		row: CENTRE.row - (index - 1) * SPACING,
+		x: middle.x + (index - 1) * SPACING,
+		z: middle.z - (index - 1) * SPACING,
 		heading: THREE_QUARTER
 	}));
 

@@ -77,5 +77,6 @@ export const commandSounds: Record<string, SoundId> = {
 	sell: 'sell',
 	buy: 'buy',
 	give: 'give',
-	stroke: 'stroke'
+	stroke: 'stroke',
+	use: 'give'
 };

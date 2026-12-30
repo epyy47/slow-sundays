@@ -5,6 +5,7 @@ import { crops } from '#lib/content/crops.ts';
 import { items } from '#lib/content/items.ts';
 import { pets } from '#lib/content/pets.ts';
 import { plots } from '#lib/content/plots.ts';
+import { furniture } from '#lib/content/room.ts';
 import { sounds } from '#lib/content/sounds.ts';
 import { advanceClock, gameTimeAt } from '#lib/core/clock.ts';
 import { applyCommand, type Command, type CommandResult } from '#lib/core/commands.ts';
@@ -115,7 +116,7 @@ class Session {
 	send = (command: Command): CommandResult | null => {
 		if (this.state === null) return null;
 		const before = this.state;
-		const result = applyCommand(before, command, Date.now(), { crops, items, pets });
+		const result = applyCommand(before, command, Date.now(), { crops, furniture, items, pets });
 		this.state = result.state;
 		this.gameTime = result.state.clock.gameTime;
 		if (result.ok) this.#queueSave();
