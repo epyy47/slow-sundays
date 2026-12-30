@@ -32,6 +32,14 @@ const LINER = new Color('#38200f');
 const AMBER = new Color('#e9a02c');
 const GLINT = new Color('#fff6e6');
 const NOSE = new Color('#c9746a');
+const WHISKER = new Color('#fff6e6');
+const WHISKER_WIDTH = 0.0034;
+// Where each whisker starts on the cheek, and how far it reaches from there.
+const WHISKERS: { root: [number, number]; reach: Triple }[] = [
+	{ root: [0.052, -0.046], reach: [0.2, 0.012, -0.03] },
+	{ root: [0.054, -0.056], reach: [0.205, -0.026, -0.03] },
+	{ root: [0.05, -0.066], reach: [0.18, -0.062, -0.03] }
+];
 const EYE_X = 0.078;
 const EYE_Y = 0.0;
 const EYE_WIDTH = 0.03;
@@ -52,6 +60,7 @@ export interface CatGeometry {
 	face: BufferGeometry;
 	eyes: Record<EyeStyle, BufferGeometry>;
 	leg: BufferGeometry;
+	markedLeg: BufferGeometry;
 	tail: BufferGeometry[];
 	material: MeshLambertMaterial;
 	dispose: () => void;
@@ -147,8 +156,31 @@ function buildFace(onFace: FacePoint, coat: Coat): BufferGeometry {
 		const { point } = onFace(0, -0.028);
 		const nose = new SphereGeometry(1, 14, 8).scale(0.0165, 0.011, 0.009);
 		parts.push(paint(nose.translate(point.x, point.y, point.z), NOSE));
+		for (const side of [-1, 1]) {
+			parts.push(...WHISKERS.map((shape) => whisker(onFace, side, shape)));
+		}
 	}
 	return merge(parts);
+}
+
+// A curved hair that gets thinner towards its end.
+function whisker(onFace: FacePoint, side: number, { root, reach }: (typeof WHISKERS)[number]) {
+	const from = onFace(side * root[0], root[1]).point;
+	const [x, y, z] = reach;
+	const bend = from.clone().add(new Vector3(side * x * 0.5, y * 0.5 + 0.012, z * 0.2));
+	const to = from.clone().add(new Vector3(side * x, y, z));
+	const curve = new CatmullRomCurve3([from, bend, to]);
+	const segments = 8;
+	const sides = 5;
+	const tube = new TubeGeometry(curve, segments, WHISKER_WIDTH, sides);
+	const position = tube.getAttribute('position');
+	const vertex = new Vector3();
+	for (let index = 0; index < position.count; index++) {
+		const t = Math.floor(index / (sides + 1)) / segments;
+		vertex.fromBufferAttribute(position, index).lerp(curve.getPointAt(t), t * 0.75);
+		position.setXYZ(index, vertex.x, vertex.y, vertex.z);
+	}
+	return paint(tube, WHISKER);
 }
 
 // --- Model ---
@@ -163,6 +195,7 @@ export function buildCatGeometry(model: Object3D, coat: Coat): CatGeometry {
 	const body = partOf(model, 'body');
 	const head = partOf(model, 'head');
 	const leg = partOf(model, 'leg');
+	const markedLeg = coat === 'tabby' ? partOf(model, 'leg-marked') : leg;
 	const tail = Array.from({ length: TAIL_COUNT }, (_, index) => partOf(model, `tail-${index}`));
 	const onFace = faceOf(head);
 	const face = buildFace(onFace, coat);
@@ -172,13 +205,14 @@ export function buildCatGeometry(model: Object3D, coat: Coat): CatGeometry {
 		sleep: bothSides((side) => [archedEye(onFace, side, -EYE_ARCH * 0.7)])
 	};
 	const material = new MeshLambertMaterial({ vertexColors: true });
-	const all = [body, head, face, leg, ...tail, ...Object.values(eyes)];
+	const all = [body, head, face, leg, markedLeg, ...tail, ...Object.values(eyes)];
 	return {
 		body,
 		head,
 		face,
 		eyes,
 		leg,
+		markedLeg,
 		tail,
 		material,
 		dispose() {

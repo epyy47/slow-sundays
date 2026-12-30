@@ -5,7 +5,7 @@
 The living room uses the look of the style sheet below: bright colours, chunky shapes, a room on a slab and a plain teal background.
 
 - Room: `src/lib/scene/room/furniture.ts` holds the shapes and the colours.
-- Sundae: broad flat facets with soft edges, in her own brown tabby markings with a white chest and paws. Simple chest fluff, round amber eyes, and a small mouth. This replaces the striped cat of the style sheet.
+- Sundae: broad flat facets with soft edges, in her own brown tabby markings with a white chest and paws. Simple chest fluff, round amber eyes, a small mouth, pale whiskers, and dark tufts on the ears. This replaces the striped cat of the style sheet.
 - Light: one warm sun from the front left, so that the shadows fall where the player sees them. Each shadow has a clear edge.
 
 ## Farm (previous game)
