@@ -1,3 +1,4 @@
+import type { PetDefinition } from '#lib/content/pets.ts';
 import {
 	BufferAttribute,
 	type BufferGeometry,
@@ -16,12 +17,21 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 type Triple = [number, number, number];
 
-export const CAT_MODEL_PATH = '/assets/cat.glb';
+export type Coat = PetDefinition['coat'];
+
+export const CAT_MODEL_PATHS: Record<Coat, string> = {
+	ginger: '/assets/cat-ginger.glb',
+	tabby: '/assets/cat-tabby.glb'
+};
 export const TAIL_SPACING = 0.1;
 export const TAIL_COUNT = 4;
 
 // --- Face ---
 const INK = new Color('#5a2f17');
+const LINER = new Color('#38200f');
+const AMBER = new Color('#e9a02c');
+const GLINT = new Color('#fff6e6');
+const NOSE = new Color('#c9746a');
 const EYE_X = 0.078;
 const EYE_Y = 0.0;
 const EYE_WIDTH = 0.03;
@@ -29,6 +39,10 @@ const EYE_ARCH = 0.021;
 const LINE = 0.0068;
 const EYE_RADII: Triple = [0.0235, 0.0265, 0.007];
 const FACE_LIFT = 0.002;
+const LINER_SIZE = 1.12;
+const IRIS_SIZE = 0.99;
+const GLINT_SIZE = 0.24;
+const PUPIL_SIZE = 0.8;
 
 export type EyeStyle = 'open' | 'happy' | 'sleep';
 
@@ -36,7 +50,6 @@ export interface CatGeometry {
 	body: BufferGeometry;
 	head: BufferGeometry;
 	face: BufferGeometry;
-	ruff: BufferGeometry;
 	eyes: Record<EyeStyle, BufferGeometry>;
 	leg: BufferGeometry;
 	tail: BufferGeometry[];
@@ -94,15 +107,31 @@ function archedEye(onFace: FacePoint, side: number, arch: number): BufferGeometr
 	return line(points);
 }
 
-function openEye(onFace: FacePoint, side: number): BufferGeometry {
+function openEye(onFace: FacePoint, side: number, coat: Coat): BufferGeometry[] {
 	const { point, normal } = onFace(side * EYE_X, EYE_Y);
 	const facing = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal);
-	const eye = new SphereGeometry(1, 20, 10).scale(...EYE_RADII).applyQuaternion(facing);
-	return paint(eye.translate(point.x, point.y, point.z), INK);
+	const disc = (color: Color, size: number, lift: number, up = 0, across = 0) => {
+		const [width, height, depth] = EYE_RADII;
+		const at = point
+			.clone()
+			.addScaledVector(normal, lift)
+			.add(new Vector3(across, up, 0));
+		const shape = new SphereGeometry(1, 20, 10).scale(width * size, height * size, depth);
+		return paint(shape.applyQuaternion(facing).translate(at.x, at.y, at.z), color);
+	};
+	if (coat === 'ginger') return [disc(INK, 1, 0)];
+	// Amber eyes with a dark rim. The big pupil keeps them close to simple dots, and the amber shows
+	// as a soft curve below it.
+	return [
+		disc(LINER, LINER_SIZE, 0),
+		disc(AMBER, IRIS_SIZE, 0.0025),
+		disc(LINER, PUPIL_SIZE, 0.005, 0.004),
+		disc(GLINT, GLINT_SIZE, 0.0085, 0.013, 0.007)
+	];
 }
 
-// --- Mouth ---
-function buildFace(onFace: FacePoint): BufferGeometry {
+// --- Nose and mouth ---
+function buildFace(onFace: FacePoint, coat: Coat): BufferGeometry {
 	const curl = (side: number) =>
 		line(
 			[
@@ -113,7 +142,13 @@ function buildFace(onFace: FacePoint): BufferGeometry {
 			].map(([x, y]) => onFace(x, y).point),
 			LINE * 0.72
 		);
-	return merge([curl(-1), curl(1)]);
+	const parts = [curl(-1), curl(1)];
+	if (coat === 'tabby') {
+		const { point } = onFace(0, -0.028);
+		const nose = new SphereGeometry(1, 14, 8).scale(0.0165, 0.011, 0.009);
+		parts.push(paint(nose.translate(point.x, point.y, point.z), NOSE));
+	}
+	return merge(parts);
 }
 
 // --- Model ---
@@ -124,25 +159,23 @@ function partOf(model: Object3D, name: string): BufferGeometry {
 	return mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
 }
 
-export function buildCatGeometry(model: Object3D): CatGeometry {
+export function buildCatGeometry(model: Object3D, coat: Coat): CatGeometry {
 	const body = partOf(model, 'body');
 	const head = partOf(model, 'head');
 	const leg = partOf(model, 'leg');
 	const tail = Array.from({ length: TAIL_COUNT }, (_, index) => partOf(model, `tail-${index}`));
-	const ruff = partOf(model, 'ruff');
 	const onFace = faceOf(head);
-	const face = buildFace(onFace);
+	const face = buildFace(onFace, coat);
 	const eyes: Record<EyeStyle, BufferGeometry> = {
-		open: bothSides((side) => [openEye(onFace, side)]),
+		open: bothSides((side) => openEye(onFace, side, coat)),
 		happy: bothSides((side) => [archedEye(onFace, side, EYE_ARCH)]),
 		sleep: bothSides((side) => [archedEye(onFace, side, -EYE_ARCH * 0.7)])
 	};
 	const material = new MeshLambertMaterial({ vertexColors: true });
-	const all = [body, head, ruff, face, leg, ...tail, ...Object.values(eyes)];
+	const all = [body, head, face, leg, ...tail, ...Object.values(eyes)];
 	return {
 		body,
 		head,
-		ruff,
 		face,
 		eyes,
 		leg,

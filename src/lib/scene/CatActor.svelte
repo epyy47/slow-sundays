@@ -33,7 +33,7 @@
 		stepWeights,
 		WALK_CYCLE_SPEED,
 		type Mode,
-		type Triple
+		type Weights
 	} from './cat/poses.ts';
 	import { applyPose, buildCatRig } from './cat/rig.ts';
 	import { burst } from './particles.ts';
@@ -42,6 +42,7 @@
 		planActivity,
 		planIdle,
 		planLaser,
+		planRest,
 		planToYarn,
 		type Spot,
 		type Step
@@ -136,7 +137,7 @@
 
 	// --- Animation state ---
 	const pose = createPose();
-	const weights: Triple = [0, 1, 0];
+	const weights: Weights = MODES.map((name) => (name === 'sit' ? 1 : 0));
 	let time = 0;
 	let walkPhase = 0;
 	let blinkAt = between(BLINK_MIN_SECONDS, BLINK_MAX_SECONDS);
@@ -192,7 +193,7 @@
 		eating = 0;
 		if (pinned) return;
 		tucked = false;
-		if (steps.length === 0) start(planIdle(at, Math.random));
+		if (steps.length === 0) start(planIdle(at, yarn, Math.random));
 		const step = steps[0];
 		switch (step.type) {
 			case 'move':
@@ -214,6 +215,9 @@
 				return;
 			case 'kick':
 				kick();
+				return;
+			case 'rest':
+				start(planRest(at, yarn));
 				return;
 			case 'laserOff':
 				laser.on = false;

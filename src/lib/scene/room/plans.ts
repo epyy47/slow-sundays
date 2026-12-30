@@ -33,6 +33,8 @@ export type Step =
 			tucked?: boolean;
 	  }
 	| { type: 'kick' }
+	// Tired after a game: she finds some space and sploots.
+	| { type: 'rest' }
 	| { type: 'laserOff' }
 	| { type: 'reward'; id: string };
 
@@ -44,6 +46,8 @@ interface Plan {
 
 export const CAT_RADIUS = 0.42;
 const REST_RADIUS = 0.85;
+// Room for her tail, so that it does not lie on the yarn.
+const YARN_GAP = 1.2;
 const WALK = 1.15;
 const RUN = 3;
 const FRONT: GroundPoint = { x: 9, z: 9 };
@@ -115,7 +119,8 @@ export function planLaser(at: Spot, dot: GroundPoint): Step[] {
 			...run.slice(0, -1),
 			...pounce(run.length > 1 ? endOf(run.slice(0, -1), from) : from, target, far),
 			{ type: 'laserOff' },
-			{ type: 'stay', mode: 'sit', seconds: 1.6, eyes: 'open' }
+			{ type: 'stay', mode: 'sit', seconds: 1.6, eyes: 'open' },
+			{ type: 'rest' }
 		];
 	});
 }
@@ -139,11 +144,19 @@ function pounce(from: GroundPoint, to: GroundPoint, far: number): Step[] {
 	];
 }
 
-export function planIdle(at: Spot, random: () => number): Step[] {
-	const sleepy = random() < 0.25;
+// The roomy spots that are clear of the yarn.
+function restSpots(yarn: GroundPoint): GroundPoint[] {
+	return roomy.filter((point) => Math.hypot(point.x - yarn.x, point.z - yarn.z) > YARN_GAP);
+}
+
+export function planIdle(at: Spot, yarn: GroundPoint, random: () => number): Step[] {
+	const roll = random();
+	if (roll < 0.12) return planRest(at, yarn);
+	const sleepy = roll < 0.3;
 	return after(at, (from) => {
-		const near = roomy.filter((point) => Math.hypot(point.x - from.x, point.z - from.z) < 3);
-		const options = near.length > 0 ? near : roomy;
+		const spots = restSpots(yarn);
+		const near = spots.filter((point) => Math.hypot(point.x - from.x, point.z - from.z) < 3);
+		const options = near.length > 0 ? near : spots;
 		return [
 			...walkTo(from, options[Math.floor(random() * options.length)]),
 			{
@@ -152,6 +165,17 @@ export function planIdle(at: Spot, random: () => number): Step[] {
 				seconds: sleepy ? 12 + random() * 8 : 4 + random() * 4,
 				face: FRONT
 			}
+		];
+	});
+}
+
+export function planRest(at: Spot, yarn: GroundPoint): Step[] {
+	return after(at, (from) => {
+		const away = (point: GroundPoint) => Math.hypot(point.x - from.x, point.z - from.z);
+		const spot = restSpots(yarn).reduce((best, point) => (away(point) < away(best) ? point : best));
+		return [
+			...walkTo(from, spot),
+			{ type: 'stay', mode: 'sploot', seconds: 9, face: { x: spot.x + 6, z: spot.z - 1 } }
 		];
 	});
 }
@@ -201,7 +225,13 @@ const plans: Record<Activity, (from: GroundPoint, reward: Step[]) => Step[]> = {
 			face: { x: SPOTS.tunnelRest.x, z: 9 }
 		}
 	],
-	chase: (_from, reward) => [...reward, { type: 'kick' }, { type: 'kick' }, { type: 'kick' }]
+	chase: (_from, reward) => [
+		...reward,
+		{ type: 'kick' },
+		{ type: 'kick' },
+		{ type: 'kick' },
+		{ type: 'rest' }
+	]
 };
 
 export function planActivity(activity: Activity, at: Spot, reward: Step[]): Step[] {

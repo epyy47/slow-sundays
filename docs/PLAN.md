@@ -42,8 +42,8 @@ Sundae is a round cartoon cat, based on a real one. `docs/style/README.md` gives
 ### Looks
 
 - A wide head with pointed cheeks, a cream blaze and small dark eyes.
-- One cream ruff with a few broad points. No small tufts.
-- An orange body with no stripes, on short cream legs.
+- White chest fluff that grows from under the chin, in one shape with the head. No small tufts and no edge under the face.
+- Her own markings: brown fur with broken dark stripes, lines on the forehead and cheeks, a dark tail with rings, amber eyes, and white paws. The plain orange coat stays as a second choice.
 - A big plume tail with a cream tip.
 
 ### Habits
@@ -126,7 +126,7 @@ The layers from the farm game stay. The table shows what changes in each one.
 | Triangles on screen | 150k or fewer |
 | Initial download | 5 MB or less |
 
-The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. The cat is outside these limits: approximately 18,000 triangles for the whole cat, in a file of approximately 120 KB.
+The asset script also has a limit of 2 MB for all assets and of 5,000 triangles for each model. The cat is outside these limits: approximately 23,000 triangles for the whole cat, in a file of approximately 150 KB.
 
 ## 5. Stages
 
@@ -139,7 +139,7 @@ Each stage ends with a check on a real phone. The riskiest questions come first.
 
 ### Stage 2: Her habits
 
-- Scope: the sploot, the gentle chomp, needs and decisions.
+- Scope: the gentle chomp, needs and decisions.
 - Exit condition: the owner can watch her for two minutes and not get bored.
 
 ### Stage 3: Hide-and-seek

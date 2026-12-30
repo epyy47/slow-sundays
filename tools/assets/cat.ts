@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { meshopt } from '@gltf-transform/functions';
@@ -8,7 +8,7 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 // Sculpts the cat from broad facets with soft edges and writes one mesh per moving part.
 // Axes: x is the side, y is up, z is forward. Each part is centred on its own joint.
 
-const OUTPUT = resolve(import.meta.dirname, '../../static/assets/cat.glb');
+const OUTPUT = resolve(import.meta.dirname, '../../static/assets');
 
 type Vec3 = [number, number, number];
 type Field = (x: number, y: number, z: number) => number;
@@ -29,9 +29,36 @@ function hex(value: string): Vec3 {
 	return [channel(1), channel(3), channel(5)];
 }
 
-const FUR = hex('#dd9750');
-const CREAM = hex('#fdeed0');
-const INNER_EAR = hex('#f29a92');
+interface Coat {
+	fur: Vec3;
+	face: Vec3;
+	white: Vec3;
+	innerEar: Vec3;
+	// Only a tabby has these.
+	stripe?: Vec3;
+	spine?: Vec3;
+	tail?: Vec3;
+	pads?: Vec3;
+}
+
+const COATS: Record<string, Coat> = {
+	ginger: {
+		fur: hex('#dd9750'),
+		face: hex('#dd9750'),
+		white: hex('#fdeed0'),
+		innerEar: hex('#f29a92')
+	},
+	tabby: {
+		fur: hex('#a06c40'),
+		face: hex('#c08a4e'),
+		white: hex('#fff6e6'),
+		innerEar: hex('#eab3a4'),
+		stripe: hex('#4f3322'),
+		spine: hex('#4a2e20'),
+		tail: hex('#4a2f22'),
+		pads: hex('#ef9d98')
+	}
+};
 const SHADE: Vec3 = [0.74, 0.58, 0.48];
 
 // --- Shape helpers ---
@@ -142,11 +169,29 @@ const skull = facets([0, 0.005, 0], [0.212, 0.128, 0.155], BROAD, 0.009);
 const cheek = facets([0.145, -0.03, 0.02], [0.08, 0.06, 0.1], CHUNKY, 0.012);
 const cheekTip = facets([0.228, -0.036, 0.012], [0.034, 0.02, 0.05], CHUNKY);
 
+// Chest fluff. It starts under the chin, behind the muzzle and between the cheeks, and it is part of
+// the head shape, so that no edge shows between the two.
+const fluff = facets([0, -0.125, -0.005], [0.158, 0.118, 0.128], BROAD, 0.012);
+const FRINGE = 0.022;
+const POINT = 0.045;
+const LOBES = 2.5;
+
+function chest(x: number, y: number, z: number): number {
+	const around = Math.atan2(Math.abs(x), z + 0.02);
+	const across = Math.abs((((around / Math.PI) * LOBES + 0.5) % 1) - 0.5) * 2;
+	const lobe = Math.sqrt(1 - Math.min(0.98, across) ** 2) - 0.6;
+	const middle = POINT * clamp(1 - around / 1.4);
+	const low = smoothstep(-0.13, -0.21, y);
+	const drop = lobe * FRINGE * low + middle * smoothstep(-0.08, -0.22, y);
+	return fluff(Math.abs(x), y + drop, z) * 0.85;
+}
+
 const head: Field = (x, y, z) => {
 	const ax = Math.abs(x);
 	let d = blend(skull(ax, y, z), cheek(ax, y, z), 0.03);
 	d = blend(d, cheekTip(ax, y, z), 0.02);
 	d = blend(d, ellipsoid(x, y, z, [0, -0.04, 0.135], [0.06, 0.04, 0.045]), 0.03);
+	d = blend(d, chest(x, y, z), 0.05);
 	const [ex, ey, ez] = earSpace(x, y, z);
 	let ear = Math.max(earShape(ex, ey, ez, 1), -ez - 0.03, -ey - 0.03);
 	const dish = Math.max(
@@ -158,36 +203,67 @@ const head: Field = (x, y, z) => {
 	return blend(d, ear, 0.012);
 };
 
-const paintHead: Paint = (x, y, z) => {
+// A painted stroke from a to b that gets thinner towards b.
+function stroke(x: number, y: number, a: [number, number], b: [number, number], width: number) {
+	const dx = b[0] - a[0];
+	const dy = b[1] - a[1];
+	const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy));
+	return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy) - width * (1 - 0.75 * t);
+}
+
+function gingerFace(x: number, y: number, z: number): number {
 	const ax = Math.abs(x);
-	let c = FUR;
-	// A blaze from the forehead that opens into a cream muzzle and lower cheeks.
+	// A blaze from the forehead that opens into a white muzzle, chin and chest.
 	const blaze = Math.max((ax - 0.062 * clamp((0.112 - y) / 0.13)) * 0.9, y - 0.112);
 	const mask = y + 0.03 + 0.12 * Math.max(0, ax - 0.06) - 0.1 * Math.max(0, ax - 0.16);
-	const white = blend(blaze, mask, 0.012);
-	if (z > 0) c = mix(c, CREAM, inside(white));
-	else c = mix(c, CREAM, inside(y + 0.055));
-	const [ex, ey, ez] = earSpace(x, y, z);
-	const dish = Math.max(earShape(ex, ey - 0.01, 0, 0.78), 0.027 - ey);
-	if (ez > -0.004 && ez < 0.02) c = mix(c, INNER_EAR, inside(dish));
-	return c;
-};
+	return z > 0 ? blend(blaze, mask, 0.012) : y + 0.075;
+}
 
-// --- Ruff: one cream collar under the chin with a few broad points ---
-const collar = facets([0, -0.095, 0.012], [0.21, 0.105, 0.152], BROAD, 0.01);
-const FRINGE = 0.026;
-const POINT = 0.035;
-const LOBES = 2.5;
+function tabbyFace(x: number, y: number, z: number): number {
+	const ax = Math.abs(x);
+	const muzzle = Math.max((Math.hypot(ax / 0.082, (y + 0.058) / 0.036) - 1) * 0.036, -z);
+	const chin = y + 0.075 + 0.35 * Math.max(0, ax - 0.09);
+	// Sundae has one white mark, beside her nose on her own left.
+	const mark = z > 0 ? stroke(x, y, [0.02, -0.03], [0.026, 0.022], 0.017) : 1;
+	return Math.min(blend(muzzle, chin, 0.012), mark);
+}
 
-const ruff: Field = (x, y, z) => {
-	const around = Math.atan2(Math.abs(x), z - 0.01);
-	const across = Math.abs((((around / Math.PI) * LOBES + 0.5) % 1) - 0.5) * 2;
-	const lobe = Math.sqrt(1 - Math.min(0.98, across) ** 2) - 0.6;
-	const middle = POINT * clamp(1 - around / 1.4);
-	const low = smoothstep(-0.1, -0.19, y);
-	return (
-		collar(Math.abs(x), y + lobe * FRINGE * low + middle * smoothstep(-0.06, -0.2, y), z) * 0.8
+function headStripes(x: number, y: number, z: number): number {
+	const ax = Math.abs(x);
+	if (y < -0.09) return 1;
+	// Lines that run from the brow over the top of the head.
+	const over = Math.atan2(z + 0.03, y + 0.03) * 0.16;
+	const crown = Math.min(
+		stroke(ax, -over, [0.0, 0.0], [0.0, -0.135], 0.014),
+		stroke(ax, -over, [0.036, 0.02], [0.046, -0.175], 0.013),
+		stroke(ax, -over, [0.072, 0.03], [0.09, -0.15], 0.011)
 	);
+	// Two lines from the corner of each eye across the cheek.
+	const side = z > -0.06 ? ax + Math.max(0, 0.1 - z) * 0.35 : 1;
+	const cheeks = Math.min(
+		stroke(side, y, [0.118, 0.004], [0.22, -0.004], 0.011),
+		stroke(side, y, [0.125, -0.034], [0.215, -0.052], 0.01)
+	);
+	return Math.min(y > 0.03 ? crown : 1, cheeks);
+}
+
+const paintHead = (coat: Coat): Paint => {
+	return (x, y, z) => {
+		let c = coat.face;
+		if (coat.stripe) {
+			c = mix(c, coat.fur, smoothstep(0.02, -0.08, z));
+			c = mix(c, coat.stripe, inside(headStripes(x, y, z)));
+		}
+		c = mix(c, coat.white, inside(coat.stripe ? tabbyFace(x, y, z) : gingerFace(x, y, z)));
+		// The back of the fluff is the nape.
+		const nape = Math.max(z + 0.06, -y - 0.235);
+		if (y < -0.05) c = mix(c, coat.fur, inside(nape));
+		const [ex, ey, ez] = earSpace(x, y, z);
+		if (coat.stripe && y > 0.1) c = mix(c, coat.stripe, inside(0.122 - ey));
+		const dish = Math.max(earShape(ex, ey - 0.01, 0, 0.78), 0.027 - ey);
+		if (ez > -0.004 && ez < 0.02) c = mix(c, coat.innerEar, inside(dish));
+		return c;
+	};
 };
 
 // --- Body ---
@@ -199,9 +275,30 @@ const body: Field = (x, y, z) => {
 	return blend(trunk(ax, y, z), hip(ax, y, z), 0.03);
 };
 
-const paintBody: Paint = (x, y, z) => {
-	const haunch = y + 0.085 - 0.25 * Math.max(0, -z - 0.12);
-	return mix(FUR, CREAM, inside(haunch));
+// Bars that come down from the spine. Each one breaks once, at its own height.
+const BARS = [0.12, 0.06, 0, -0.06, -0.12, -0.18];
+
+function bodyStripes(x: number, y: number, z: number): number {
+	const down = Math.atan2(Math.abs(x), y + 0.03);
+	let d = 1;
+	for (const [index, at] of BARS.entries()) {
+		const reach = index % 2 ? 1.75 : 2.05;
+		const width = 0.0145 * Math.sqrt(clamp(1 - down / reach));
+		const gap = 0.012 - Math.abs(down - (index % 2 ? 0.75 : 1.15)) * 0.13;
+		d = Math.min(d, Math.max(Math.abs(z - at + down * 0.014) - width, gap));
+	}
+	return d;
+}
+
+const paintBody = (coat: Coat): Paint => {
+	return (x, y, z) => {
+		let c = coat.fur;
+		if (coat.stripe) c = mix(c, coat.stripe, inside(bodyStripes(x, y, z)));
+		if (coat.spine && y > 0) c = mix(c, coat.spine, inside(Math.abs(x) - 0.026));
+		const belly = coat.stripe ? y + 0.125 : y + 0.085 - 0.25 * Math.max(0, -z - 0.12);
+		const bib = Math.max(0.1 - z, Math.abs(x) - 0.1, y - 0.08);
+		return mix(c, coat.white, inside(Math.min(belly, bib)));
+	};
 };
 
 // --- Leg ---
@@ -218,7 +315,23 @@ const paw = facets([0, -0.1, 0.02], [0.066, 0.045, 0.074], BROAD, 0.01);
 
 const leg: Field = (x, y, z) => Math.max(blend(shin(x, y, z), paw(x, y, z), 0.02), -y - 0.135);
 
-const paintLeg: Paint = (_x, y) => mix(FUR, CREAM, inside(y - 0.05));
+// Paw pads on the sole. They show when she lies down.
+function pads(x: number, z: number): number {
+	const oval = (cx: number, cz: number, rx: number, rz: number) =>
+		(Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz);
+	const toes = [-0.034, 0, 0.034].map((cx) => oval(cx, cx === 0 ? 0.058 : 0.048, 0.012, 0.014));
+	return Math.min(oval(0, 0.008, 0.027, 0.02), ...toes);
+}
+
+const paintLeg = (coat: Coat): Paint => {
+	return (x, y, z) => {
+		const sock = coat.stripe ? y + 0.035 : y - 0.05;
+		let c = mix(coat.fur, coat.white, inside(sock));
+		if (coat.stripe) c = mix(c, coat.stripe, inside(Math.abs(y - 0.008) - 0.011));
+		if (coat.pads && y < -0.13) c = mix(c, coat.pads, inside(pads(x, z)));
+		return c;
+	};
+};
 
 // --- Tail: four joints that overlap into one plume ---
 const TAIL_SPACING = 0.1;
@@ -249,15 +362,19 @@ function tailField(index: number): Field {
 	};
 }
 
-function paintTail(index: number): Paint {
+const paintTail = (coat: Coat, index: number): Paint => {
 	const last = TAIL_GIRTHS.length - 1;
-	if (index < last) return () => FUR;
 	return (x, y, z) => {
 		const turn = (Math.atan2(x, y) / Math.PI) * 2;
 		const zigzag = Math.abs((((turn % 1) + 1) % 1) - 0.5) * 0.07;
-		return mix(FUR, CREAM, inside(0.02 + zigzag + z));
+		if (coat.tail) {
+			if (index === last) return mix(coat.fur, coat.tail, inside(-0.01 + zigzag * 0.5 + z));
+			return mix(coat.fur, coat.tail, inside(Math.abs(z + 0.052) - 0.021));
+		}
+		if (index < last) return coat.fur;
+		return mix(coat.fur, coat.white, inside(0.02 + zigzag + z));
 	};
-}
+};
 
 // --- Surface nets ---
 function sculpt(part: Part) {
@@ -418,27 +535,19 @@ function reduce(
 }
 
 // --- Parts ---
-const parts: Part[] = [
+const partsOf = (coat: Coat): Part[] => [
 	{
 		name: 'head',
 		field: head,
-		paint: paintHead,
-		min: [-0.27, -0.24, -0.2],
+		paint: paintHead(coat),
+		min: [-0.27, -0.33, -0.2],
 		max: [0.27, 0.3, 0.22],
 		cell: 0.0068
 	},
 	{
-		name: 'ruff',
-		field: ruff,
-		paint: () => CREAM,
-		min: [-0.25, -0.3, -0.16],
-		max: [0.25, 0.06, 0.24],
-		cell: 0.0075
-	},
-	{
 		name: 'body',
 		field: body,
-		paint: paintBody,
+		paint: paintBody(coat),
 		min: [-0.23, -0.21, -0.26],
 		max: [0.23, 0.2, 0.32],
 		cell: 0.007
@@ -446,7 +555,7 @@ const parts: Part[] = [
 	{
 		name: 'leg',
 		field: leg,
-		paint: paintLeg,
+		paint: paintLeg(coat),
 		min: [-0.1, -0.16, -0.1],
 		max: [0.1, 0.13, 0.13],
 		cell: 0.007
@@ -454,7 +563,7 @@ const parts: Part[] = [
 	...TAIL_GIRTHS.map((_, index) => ({
 		name: `tail-${index}`,
 		field: tailField(index),
-		paint: paintTail(index),
+		paint: paintTail(coat, index),
 		min: [-0.21, -0.21, -0.22] as Vec3,
 		max: [0.21, 0.21, 0.15] as Vec3,
 		cell: 0.0085
@@ -462,43 +571,53 @@ const parts: Part[] = [
 ];
 
 await MeshoptSimplifier.ready;
-const document = new Document();
-const buffer = document.createBuffer();
-const material = document.createMaterial('cat').setMetallicFactor(0).setRoughnessFactor(1);
-const scene = document.createScene();
-for (const part of parts) {
-	const sculpted = sculpt(part);
-	const { positions, normals, colors, indices } = reduce(
-		sculpted.indices,
-		sculpted.positions,
-		finish(part, sculpted.positions)
-	);
-	const vec3 = (values: number[]) =>
-		document.createAccessor().setType('VEC3').setArray(new Float32Array(values)).setBuffer(buffer);
-	const primitive = document
-		.createPrimitive()
-		.setAttribute('POSITION', vec3(positions))
-		.setAttribute('NORMAL', vec3(normals))
-		.setAttribute('COLOR_0', vec3(colors))
-		.setIndices(
+await MeshoptEncoder.ready;
+await mkdir(OUTPUT, { recursive: true });
+
+async function build(name: string, coat: Coat): Promise<void> {
+	const document = new Document();
+	const buffer = document.createBuffer();
+	const material = document.createMaterial('cat').setMetallicFactor(0).setRoughnessFactor(1);
+	const scene = document.createScene();
+	let triangles = 0;
+	for (const part of partsOf(coat)) {
+		const sculpted = sculpt(part);
+		const { positions, normals, colors, indices } = reduce(
+			sculpted.indices,
+			sculpted.positions,
+			finish(part, sculpted.positions)
+		);
+		const vec3 = (values: number[]) =>
 			document
 				.createAccessor()
-				.setType('SCALAR')
-				.setArray(new Uint32Array(indices))
-				.setBuffer(buffer)
-		)
-		.setMaterial(material);
-	const mesh = document.createMesh(part.name).addPrimitive(primitive);
-	scene.addChild(document.createNode(part.name).setMesh(mesh));
-	console.log(part.name, indices.length / 3, 'triangles');
+				.setType('VEC3')
+				.setArray(new Float32Array(values))
+				.setBuffer(buffer);
+		const primitive = document
+			.createPrimitive()
+			.setAttribute('POSITION', vec3(positions))
+			.setAttribute('NORMAL', vec3(normals))
+			.setAttribute('COLOR_0', vec3(colors))
+			.setIndices(
+				document
+					.createAccessor()
+					.setType('SCALAR')
+					.setArray(new Uint32Array(indices))
+					.setBuffer(buffer)
+			)
+			.setMaterial(material);
+		const mesh = document.createMesh(part.name).addPrimitive(primitive);
+		scene.addChild(document.createNode(part.name).setMesh(mesh));
+		triangles += (indices.length / 3) * (part.name === 'leg' ? 4 : 1);
+	}
+
+	await document.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+	const io = new NodeIO()
+		.registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+		.registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+	const bytes = await io.writeBinary(document);
+	await writeFile(resolve(OUTPUT, `cat-${name}.glb`), bytes);
+	console.log(name, triangles, 'triangles,', bytes.length, 'bytes');
 }
 
-await MeshoptEncoder.ready;
-await document.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-const io = new NodeIO()
-	.registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
-	.registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-const bytes = await io.writeBinary(document);
-await mkdir(dirname(OUTPUT), { recursive: true });
-await writeFile(OUTPUT, bytes);
-console.log('cat.glb', bytes.length, 'bytes');
+for (const [name, coat] of Object.entries(COATS)) await build(name, coat);

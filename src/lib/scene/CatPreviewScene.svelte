@@ -12,14 +12,15 @@
 	import Lights from './Lights.svelte';
 	import { palette } from './palette.ts';
 	import Particles from './Particles.svelte';
+	import type { Coat } from './cat/geometry.ts';
 	import type { Mode } from './cat/poses.ts';
 
 	type View = 'game' | 'near' | 'close' | 'front';
 
-	let { view = 'near' }: { view?: View } = $props();
+	let { view = 'near', coat }: { view?: View; coat?: Coat } = $props();
 
 	const AZIMUTH = MathUtils.degToRad(45);
-	const SPACING = 0.85;
+	const SPACING = 0.78;
 	const THREE_QUARTER = AZIMUTH - 0.55;
 	const CENTRE = { column: 5.5, row: 5.5 };
 
@@ -33,12 +34,12 @@
 	const middle = tileToWorld(island, CENTRE);
 
 	const cats: { mode: Mode; x: number; z: number; heading: number }[] = (
-		['walk', 'sit', 'sleep'] as const
+		['walk', 'sit', 'sleep', 'sploot'] as const
 	).map((mode, index) => ({
 		mode,
-		x: middle.x + (index - 1) * SPACING,
-		z: middle.z - (index - 1) * SPACING,
-		heading: THREE_QUARTER
+		x: middle.x + (index - 1.5) * SPACING,
+		z: middle.z - (index - 1.5) * SPACING,
+		heading: mode === 'sploot' ? THREE_QUARTER + 1.5 : THREE_QUARTER
 	}));
 
 	const shot = $derived(view === 'game' ? null : SHOTS[view]);
@@ -77,5 +78,5 @@
 <Particles />
 
 {#each cats as pin (pin.mode)}
-	<Cat {pin} />
+	<Cat {pin} {coat} />
 {/each}

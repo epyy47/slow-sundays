@@ -6,7 +6,6 @@ export interface CatRig {
 	model: Group;
 	body: Mesh;
 	head: Mesh;
-	ruff: Mesh;
 	eyes: Mesh;
 	legs: Mesh[];
 	tail: Mesh[];
@@ -26,8 +25,7 @@ export function buildCatRig(geometry: CatGeometry): CatRig {
 	// --- Head ---
 	const head = new Mesh(geometry.head, material);
 	const eyes = new Mesh(geometry.eyes.open, material);
-	const ruff = new Mesh(geometry.ruff, material);
-	head.add(eyes, ruff, new Mesh(geometry.face, material));
+	head.add(eyes, new Mesh(geometry.face, material));
 
 	// --- Legs ---
 	const legs = Array.from({ length: LEG_COUNT }, () => new Mesh(geometry.leg, material));
@@ -40,11 +38,11 @@ export function buildCatRig(geometry: CatGeometry): CatRig {
 	}
 
 	model.add(body, head, ...legs, tail[0]);
-	for (const mesh of [body, head, ruff, ...legs, ...tail]) {
+	for (const mesh of [body, head, ...legs, ...tail]) {
 		mesh.castShadow = true;
 		mesh.receiveShadow = true;
 	}
-	return { model, body, head, ruff, eyes, legs, tail, geometry };
+	return { model, body, head, eyes, legs, tail, geometry };
 }
 
 function place(object: Object3D, joint: Joint): void {
@@ -62,7 +60,6 @@ export function applyPose(
 ): void {
 	place(rig.body, pose.body);
 	place(rig.head, pose.head);
-	rig.ruff.scale.fromArray(pose.ruff);
 	for (let index = 0; index < rig.legs.length; index++) place(rig.legs[index], pose.legs[index]);
 	rig.tail[0].position.fromArray(pose.tailBase);
 	for (let index = 0; index < rig.tail.length; index++) {
